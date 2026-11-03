@@ -31,6 +31,10 @@ Start with the smallest sound working choice that meets the current user goal. "
 
 Slow down where a choice can destroy or reinterpret stored data, cross a public or external boundary, or leave users unable to recover. Preserve the necessary evidence and make those transitions explicit. Complexity or a delivery blocker needs a concrete current requirement, observed failure, or measured cost; a peer's hypothetical edge case is a question to evaluate, not automatically a new requirement. Before demanding a maintenance window or compatibility machinery for concurrency, measure current usage, affected operations, and the actual deployment overlap. Judge the consequence and recovery against that evidence: a brief transition in a lightly used internal app does not automatically require a high-availability rollout. Apply this checkpoint in planning, review, and delivery.
 
+## Assess impact against actual production use
+
+When a change's impact depends on how a workflow is used, compare it with available production evidence using existing read-only access. Distinguish verified non-use from missing evidence. Share aggregate findings and keep personal or customer data out of artifacts.
+
 ## Preserve goals, re-evaluate old paths
 
 When consolidating systems, preserve the intended capabilities and data, not every branch of the former architecture. Before retaining a fallback, compatibility path, or security exception, identify its original rationale and verify that a current requirement still depends on it under the target ownership and deployment boundaries. Existing code and passing legacy tests establish former behavior, not a requirement to keep it. Do not invent a new hypothetical disaster to justify a path whose rationale disappeared. Retire it only after verifying that current consumers and stored data no longer depend on it; migrate necessary data first. Preserve published contracts and required security controls. Verified current failure modes can justify protection without a prior incident.
