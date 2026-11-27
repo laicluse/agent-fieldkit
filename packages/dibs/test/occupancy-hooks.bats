@@ -1006,8 +1006,131 @@ cp a.docx b.docx'
 	[ "$output" = "$DIR" ]
 }
 
-@test "Bash nested guard message after an absolute prefix stays unresolved" {
+@test "Bash nested guard message after an absolute prefix lands under that prefix" {
 	run bash -c "printf '%s' 'S=x; OTHER=y; rm -rf \"/private/tmp/dibs-guard/\${S:?\${OTHER}}/a\"' | '$NODE_BIN' '$REPO_ROOT/packages/dibs/bin/bash-write-targets' '$DIR'"
+	[ "$status" -eq 0 ]
+	[ "$output" = "/private/tmp/dibs-guard" ]
+}
+
+@test "Bash assignment expands a leading tilde for a later cd" {
+	export HOME="$BATS_TEST_TMPDIR/home"
+	mkdir -p "$HOME/repo"
+	run bash -c "printf '%s' 'W=~/repo; cd \"\$W\" && touch out.txt' | '$NODE_BIN' '$REPO_ROOT/packages/dibs/bin/bash-write-targets' '$DIR'"
+	[ "$status" -eq 0 ]
+	[ "$output" = "$HOME/repo/out.txt" ]
+}
+
+@test "Bash assignment keeps a quoted tilde literal" {
+	export HOME="$BATS_TEST_TMPDIR/home"
+	run bash -c "printf '%s' 'W=\"~/repo\"; cd \"\$W\" && touch out.txt' | '$NODE_BIN' '$REPO_ROOT/packages/dibs/bin/bash-write-targets' '$DIR'"
+	[ "$status" -eq 0 ]
+	[ "$output" = "$DIR/~/repo/out.txt" ]
+}
+
+@test "Bash write with an unresolved variable after an absolute prefix stays under that prefix" {
+	run bash -c "printf '%s' 'for r in a b; do echo hi > /tmp/cs-\$r.txt; done' | '$NODE_BIN' '$REPO_ROOT/packages/dibs/bin/bash-write-targets' '$DIR'"
+	[ "$status" -eq 0 ]
+	[ "$output" = "/tmp" ]
+}
+
+@test "Bash cd to an unresolved path under an absolute prefix does not attribute later writes to cwd" {
+	export HOME="$BATS_TEST_TMPDIR/home"
+	mkdir -p "$HOME/projects"
+	run bash -c "printf '%s' 'for r in a b; do cd ~/projects/\$r || continue; touch out.txt; done' | '$NODE_BIN' '$REPO_ROOT/packages/dibs/bin/bash-write-targets' '$DIR'"
+	[ "$status" -eq 0 ]
+	[ "$output" = "$HOME/projects/out.txt" ]
+}
+
+@test "Bash assignment keeps a tilde literal when the following slash is quoted or the tilde is escaped" {
+	export HOME="$BATS_TEST_TMPDIR/home"
+	run bash -c "printf '%s' 'A=~\"/repo\"; B=\\~/repo; cd \"\$A\" && touch a; cd \"\$B\" && touch b' | '$NODE_BIN' '$REPO_ROOT/packages/dibs/bin/bash-write-targets' '$DIR'"
+	[ "$status" -eq 0 ]
+	[ "$output" = "$(printf '%s\n%s' "$DIR/~/repo/a" "$DIR/~/repo/~/repo/b")" ]
+}
+
+@test "Bash quoted do is a command name, not a compound keyword" {
+	run bash -c "printf '%s' '\"do\" cd /elsewhere; touch out.txt' | '$NODE_BIN' '$REPO_ROOT/packages/dibs/bin/bash-write-targets' '$DIR'"
+	[ "$status" -eq 0 ]
+	[ "$output" = "$DIR/out.txt" ]
+}
+
+@test "Bash cd to an unresolved path under an anchor that contains cwd keeps cwd as the target" {
+	mkdir -p "$DIR/sibling"
+	run bash -c "printf '%s' 'for r in x; do cd \"$(dirname "$DIR")/\$r\" && touch out.txt; done' | '$NODE_BIN' '$REPO_ROOT/packages/dibs/bin/bash-write-targets' '$DIR'"
+	[ "$status" -eq 0 ]
+	[ "$output" = "$DIR/out.txt" ]
+}
+
+@test "Bash unguarded cd to an unresolved path keeps later writes in the working directory" {
+	run bash -c "printf '%s' 'for r in missing; do cd \"/dev/null/\$r\"; touch out; done' | '$NODE_BIN' '$REPO_ROOT/packages/dibs/bin/bash-write-targets' '$DIR'"
+	[ "$status" -eq 0 ]
+	[ "$output" = "$DIR/out" ]
+}
+
+@test "Bash and-chained cd to an unresolved path anchors only its own chain" {
+	export HOME="$BATS_TEST_TMPDIR/home"
+	mkdir -p "$HOME/projects"
+	run bash -c "printf '%s' 'cd ~/projects/\$r && touch y; touch z' | '$NODE_BIN' '$REPO_ROOT/packages/dibs/bin/bash-write-targets' '$DIR'"
+	[ "$status" -eq 0 ]
+	[ "$output" = "$(printf '%s\n%s\n%s' "$HOME/projects/y" "$DIR/z" "$HOME/projects/z")" ]
+}
+
+@test "Bash negated cd to an unresolved path keeps later writes in the working directory" {
+	run bash -c "printf '%s' 'for r in missing; do ! cd \"/dev/null/\$r\" && touch out; done' | '$NODE_BIN' '$REPO_ROOT/packages/dibs/bin/bash-write-targets' '$DIR'"
+	[ "$status" -eq 0 ]
+	[ "$output" = "$DIR/out" ]
+}
+
+@test "Bash and-chain ending in an assignment still restores the working directory" {
+	run bash -c "printf '%s' 'cd \"/dev/null/\${MISSING:-x}\" && export X=1; touch z' | '$NODE_BIN' '$REPO_ROOT/packages/dibs/bin/bash-write-targets' '$DIR'"
+	[ "$status" -eq 0 ]
+	[ "$output" = "$(printf '%s\n%s' "$DIR/z" "/dev/null/z")" ]
+}
+
+@test "Bash relative cd after an anchored chain moves both candidate directories" {
+	run bash -c "printf '%s' 'cd \"/private/tmp/\${r:-.}\" && :; cd . && touch z' | '$NODE_BIN' '$REPO_ROOT/packages/dibs/bin/bash-write-targets' '$DIR'"
+	[ "$status" -eq 0 ]
+	[ "$output" = "$(printf '%s\n%s' "$DIR/z" "/private/tmp/z")" ]
+}
+
+@test "Bash unresolved write with a literal parent step after the prefix keeps the old target" {
+	run bash -c "printf '%s' 'printf x > \"/tmp/\${UNSET:-../..\$PWD}/out\"' | '$NODE_BIN' '$REPO_ROOT/packages/dibs/bin/bash-write-targets' '$DIR'"
+	[ "$status" -eq 0 ]
+	[ "$output" = "$DIR" ]
+}
+
+@test "Bash fallback after a failed cd that writes keeps the old target" {
+	run bash -c "printf '%s' 'cd \"/dev/null/\${MISSING:-x}\" || exit > out.txt' | '$NODE_BIN' '$REPO_ROOT/packages/dibs/bin/bash-write-targets' '$DIR'"
+	[ "$status" -eq 0 ]
+	[ "$output" = "$DIR/out.txt" ]
+}
+
+@test "Bash break outside a loop does not guard a failed cd" {
+	run bash -c "printf '%s' 'cd \"/dev/null/\${MISSING:-x}\" || break; touch out.txt' | '$NODE_BIN' '$REPO_ROOT/packages/dibs/bin/bash-write-targets' '$DIR'"
+	[ "$status" -eq 0 ]
+	[ "$output" = "$DIR/out.txt" ]
+}
+
+@test "Bash inner done does not end the guard of an outer loop" {
+	run bash -c "printf '%s' 'for r in a; do cd \"/private/tmp/\${UNSET:-.}\" || continue; for s in b; do :; done; printf x > out.txt; done' | '$NODE_BIN' '$REPO_ROOT/packages/dibs/bin/bash-write-targets' '$DIR'"
+	[ "$status" -eq 0 ]
+	[ "$output" = "/private/tmp/out.txt" ]
+}
+
+@test "Bash nested guarded cd restores the outer loop guard" {
+	run bash -c "printf '%s' 'for r in a; do cd \"/dev/null/\${A:-x}\" || continue; for s in b; do cd \"/dev/null/\${B:-y}\" || continue; done; done; touch out.txt' | '$NODE_BIN' '$REPO_ROOT/packages/dibs/bin/bash-write-targets' '$DIR'"
+	[ "$status" -eq 0 ]
+	grep -Fxq "$DIR/out.txt" <<< "$output"
+}
+
+@test "Bash write after an anchored loop counts in both candidate directories" {
+	run bash -c "printf '%s' 'for r in a; do cd \"/private/tmp/\${UNSET:-.}\" || continue; done; touch out.txt' | '$NODE_BIN' '$REPO_ROOT/packages/dibs/bin/bash-write-targets' '$DIR'"
+	[ "$status" -eq 0 ]
+	[ "$output" = "$(printf '%s\n%s' "$DIR/out.txt" "/private/tmp/out.txt")" ]
+}
+
+@test "Bash relative write with an unresolved variable stays in the working directory" {
+	run bash -c "printf '%s' 'echo x > out-\$r.txt' | '$NODE_BIN' '$REPO_ROOT/packages/dibs/bin/bash-write-targets' '$DIR'"
 	[ "$status" -eq 0 ]
 	[ "$output" = "$DIR" ]
 }
