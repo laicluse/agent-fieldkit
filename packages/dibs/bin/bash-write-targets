@@ -180,7 +180,22 @@ function tokenize(source) {
 	let index = 0;
 
 	function append(text, expandsVariables, quoted) {
-		if (!word) word = { type: "word", parts: [], tildeEligible: !quoted && text === "~" };
+		if (!word) word = { type: "word", parts: [], tildeEligible: !quoted && text === "~", unquoted: true };
+		// allow-comment: bash expands a tilde only when the character after it is an unquoted slash or colon, or the word ends there; `~"/x"` stays literal.
+		if (word.tildePending) {
+			word.tildePending = false;
+			if (quoted || !["/", ":"].includes(text)) {
+				if (word.tildeEligible && word.parts.length === 1 && word.parts[0].text === "~") word.tildeEligible = false;
+				else delete word.assignmentTilde;
+			}
+		}
+		if (quoted) word.unquoted = false;
+		// allow-comment: bash expands an unquoted `~` right after the `=` of an assignment, so `W=~/x` stores the home path.
+		if (!quoted && text === "~" && word.unquoted && word.assignmentTilde === undefined) {
+			const sofar = word.parts.map((part) => part.text).join("");
+			if (/^[A-Za-z_][A-Za-z0-9_]*=$/.test(sofar)) word.assignmentTilde = sofar.length;
+		}
+		if (!quoted && text === "~" && (word.assignmentTilde !== undefined || (word.tildeEligible && word.parts.length === 0))) word.tildePending = true;
 		const previous = word.parts[word.parts.length - 1];
 		if (previous && previous.expandsVariables === expandsVariables) previous.text += text;
 		else word.parts.push({ text, expandsVariables });
@@ -192,9 +207,11 @@ function tokenize(source) {
 		word = null;
 	}
 
-	function separator() {
+	function separator(operator) {
 		flushWord();
-		if (tokens[tokens.length - 1]?.type !== "separator") tokens.push({ type: "separator" });
+		const last = tokens[tokens.length - 1];
+		if (last?.type !== "separator") tokens.push({ type: "separator", operator });
+		else if (operator && !last.operator) last.operator = operator;
 	}
 
 	while (index < source.length) {
@@ -237,18 +254,20 @@ function tokenize(source) {
 		}
 
 		if (character === "\\") {
-			if (next) append(next, false, false);
+			if (next) append(next, false, true);
 			index += next ? 2 : 1;
 			continue;
 		}
 		if (character === "'") {
 			if (!word) word = { type: "word", parts: [], tildeEligible: false };
+			word.unquoted = false;
 			mode = "single";
 			index += 1;
 			continue;
 		}
 		if (character === '"') {
 			if (!word) word = { type: "word", parts: [], tildeEligible: false };
+			word.unquoted = false;
 			mode = "double";
 			index += 1;
 			continue;
@@ -270,7 +289,7 @@ function tokenize(source) {
 		}
 		if (/\s/.test(character)) {
 			flushWord();
-			if (character === "\n") separator();
+			if (character === "\n") separator("\n");
 			index += 1;
 			continue;
 		}
@@ -301,7 +320,7 @@ function tokenize(source) {
 			continue;
 		}
 		if (/[;&|()]/.test(character)) {
-			separator();
+			separator(next === character && /[&|]/.test(character) ? character + next : character);
 			index += next === character && /[&|]/.test(character) ? 2 : 1;
 			continue;
 		}
@@ -315,28 +334,76 @@ function tokenize(source) {
 // allow-comment: `${NAME:?}` and `${NAME?}` expand to the value when NAME is set and abort otherwise, so they resolve like `${NAME}`.
 function expandWord(word, activeEnvironment) {
 	let unresolved = false;
-	let text = word.parts.map((part) => {
-		if (!part.expandsVariables) return part.text;
+	// allow-comment: prefixEnd records where the first unresolvable expansion starts, so a write target keeps its literal prefix (`/tmp/out-$r` stays under /tmp) instead of falling back to the working directory.
+	let prefixEnd = null;
+	let text = "";
+	const variable = /\$(?:\{([A-Za-z_][A-Za-z0-9_]*)(?::?\?[^}${]*)?\}|([A-Za-z_][A-Za-z0-9_]*))/g;
+	for (const part of word.parts) {
+		if (!part.expandsVariables) {
+			text += part.text;
+			continue;
+		}
 		// allow-comment: any other parameter expansion (`${NAME:-x}`, a nested guard message) keeps its literal text, so the word is unresolved rather than a path.
-		if (/\$\{(?![A-Za-z_][A-Za-z0-9_]*(?::?\?[^}${]*)?\})/.test(part.text)) unresolved = true;
-		return part.text.replace(/\$(?:\{([A-Za-z_][A-Za-z0-9_]*)(?::?\?[^}${]*)?\}|([A-Za-z_][A-Za-z0-9_]*))/g, (match, braced, bare) => {
-			const name = braced || bare;
+		const otherExpansion = part.text.search(/\$\{(?![A-Za-z_][A-Za-z0-9_]*(?::?\?[^}${]*)?\})/);
+		let cursor = 0;
+		variable.lastIndex = 0;
+		let match;
+		while ((match = variable.exec(part.text)) !== null) {
+			if (otherExpansion !== -1 && otherExpansion < match.index && prefixEnd === null) prefixEnd = text.length + (otherExpansion - cursor);
+			text += part.text.slice(cursor, match.index);
+			cursor = match.index + match[0].length;
+			const name = match[1] || match[2];
 			if (!Object.prototype.hasOwnProperty.call(activeEnvironment, name)) {
 				unresolved = true;
-				return match;
+				if (prefixEnd === null) prefixEnd = text.length;
+				text += match[0];
+			} else {
+				text += activeEnvironment[name];
 			}
-			return activeEnvironment[name];
-		});
-	}).join("");
-	if (word.tildeEligible && (text === "~" || text.startsWith("~/"))) {
-		if (activeEnvironment.HOME) text = path.join(activeEnvironment.HOME, text.slice(2));
-		else unresolved = true;
+		}
+		if (otherExpansion !== -1) {
+			unresolved = true;
+			if (prefixEnd === null && otherExpansion >= cursor) prefixEnd = text.length + (otherExpansion - cursor);
+		}
+		text += part.text.slice(cursor);
 	}
+	if (word.tildeEligible && (text === "~" || text.startsWith("~/"))) {
+		if (activeEnvironment.HOME) {
+			const home = path.join(activeEnvironment.HOME, text.slice(2));
+			if (prefixEnd !== null) prefixEnd += home.length - text.length;
+			text = home;
+		} else unresolved = true;
+	}
+	if (word.assignmentTilde !== undefined) {
+		const at = word.assignmentTilde;
+		const rest = text.slice(at + 1);
+		if (text[at] === "~" && (rest === "" || rest.startsWith("/") || rest.startsWith(":"))) {
+			if (activeEnvironment.HOME) {
+				if (prefixEnd !== null && prefixEnd > at) prefixEnd += activeEnvironment.HOME.length - 1;
+				text = text.slice(0, at) + activeEnvironment.HOME + rest;
+			} else unresolved = true;
+		}
+	}
+	const prefix = prefixEnd === null ? text : text.slice(0, prefixEnd);
+	const literal = word.unquoted && !word.parts.some((part) => part.expandsVariables && part.text.includes("$"));
 	if (word.commandSubstitution && word.substitutions?.length === 1 && (text === "" || /^[A-Za-z_][A-Za-z0-9_]*=$/.test(text))) {
 		const fresh = plainMktempPath(word.substitutions[0]);
-		if (fresh) return { text: text + fresh, unresolved, commandSubstitution: false };
+		if (fresh) return { text: text + fresh, unresolved, commandSubstitution: false, prefix: text + fresh, literal: false };
 	}
-	return { text, unresolved, commandSubstitution: Boolean(word.commandSubstitution) };
+	return { text, unresolved, commandSubstitution: Boolean(word.commandSubstitution), prefix: word.commandSubstitution ? "" : prefix, literal };
+}
+
+// allow-comment: an unresolvable word whose literal prefix is absolute still names where it lands: the prefix itself when it ends in a slash, otherwise its parent. A relative or empty prefix gives no such information and lands in the current directory.
+// allow-comment: when the current directory lies inside that anchor, the unknown part may land right there, so the current directory stays the target as before.
+function unresolvedAnchor(expanded, base) {
+	const prefix = expanded.prefix || "";
+	if (!path.isAbsolute(prefix)) return null;
+	// allow-comment: a literal `..` after the prefix (also inside a `${NAME:-default}`) can climb out of the anchor, so such a word keeps the old target.
+	if (/(^|[/{:-])\.\.(?=[/}]|$)/.test(expanded.text.slice(prefix.length))) return null;
+	const anchor = prefix.endsWith("/") ? path.resolve(prefix) : path.dirname(prefix);
+	const relative = path.relative(anchor, base);
+	if (relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative))) return null;
+	return anchor;
 }
 
 function assignVariable(activeEnvironment, name, value, assignment) {
@@ -348,7 +415,7 @@ function targetPath(expanded, base) {
 	if (!expanded || expanded.text === "-" || /^&?\d+$/.test(expanded.text)) return null;
 	if (expanded.unresolved) {
 		implicitTargetSeen = true;
-		return base;
+		return unresolvedAnchor(expanded, base) || base;
 	}
 	if (!path.isAbsolute(expanded.text)) implicitTargetSeen = true;
 	return path.resolve(base, expanded.text);
@@ -359,7 +426,10 @@ function splitSegments(tokens) {
 	let segment = [];
 	for (const token of tokens) {
 		if (token.type === "separator") {
-			if (segment.length > 0) segments.push(segment);
+			if (segment.length > 0) {
+				segment.after = token.operator;
+				segments.push(segment);
+			}
 			segment = [];
 		} else {
 			segment.push(token);
@@ -631,7 +701,8 @@ function changedDirectory(words, base, activeEnvironment) {
 	// allow-comment: `mktemp` without -d creates a file, so a cd into it fails and the next relative write lands in the current directory.
 	if (operands[0].unresolved || operands[0].text === "-" || operands[0].text.startsWith(path.join(freshTempRoot, "file"))) {
 		implicitTargetSeen = true;
-		return { path: base, explicit: false };
+		const anchor = operands[0].unresolved && !operands[0].text.startsWith(freshTempRoot) ? unresolvedAnchor(operands[0], base) : null;
+		return { path: anchor || base, explicit: false, anchored: Boolean(anchor) };
 	}
 	return { path: path.resolve(base, operands[0].text), explicit: path.isAbsolute(operands[0].text) };
 }
@@ -641,7 +712,28 @@ function extractTargets(source) {
 	const targets = [];
 	let base = cwd;
 	let hasExplicitDirectoryContext = false;
-	for (const segment of splitSegments(tokenize(stripHeredocBodies(source)))) {
+	const segments = splitSegments(tokenize(stripHeredocBodies(source)));
+	// allow-comment: a cd anchored at an unresolved prefix only holds while its failure skips the writes after it (`cd X && ...`, `cd X || continue`); outside that guard a failed cd leaves the writes in the previous directory.
+	const guards = [];
+	let alternateBase = null;
+	let openLoops = 0;
+	for (let segmentIndex = 0; segmentIndex < segments.length; segmentIndex += 1) {
+		const segment = segments[segmentIndex];
+		const startsWithDone = segment[0]?.type === "word" && segment[0].unquoted && segment[0].parts.map((part) => part.text).join("") === "done";
+		// allow-comment: guards nest; each one restores the directory it started from. A chain ends at the first separator other than &&, a loop guard at the done of its own loop. This runs before every segment, so no early continue can skip it.
+		let ended = true;
+		while (ended && guards.length > 0) {
+			const guard = guards[guards.length - 1];
+			const chainEnded = guard.kind === "chain" && segmentIndex > guard.startIndex && segments[segmentIndex - 1]?.after !== "&&";
+			const loopEnded = guard.kind === "loop" && startsWithDone && openLoops === guard.depth;
+			ended = chainEnded || loopEnded;
+			if (!ended) break;
+			guards.pop();
+			// allow-comment: after a chain or loop the cd may have succeeded or failed, so later writes count in both directories.
+			alternateBase = base;
+			base = guard.previousBase;
+			activeEnvironment.PWD = base;
+		}
 		const words = [];
 		for (let index = 0; index < segment.length; index += 1) {
 			const token = segment[index];
@@ -652,12 +744,22 @@ function extractTargets(source) {
 			const targetToken = segment[index + 1];
 			if (!targetToken || targetToken.type !== "word") continue;
 			if ([">", ">>", ">|", "&>", "&>>"].includes(token.operator)) {
-				const target = targetPath(expandWord(targetToken, activeEnvironment), base);
-				if (target && target !== "/dev" && !target.startsWith("/dev/")) targets.push(target);
+				for (const candidateBase of alternateBase ? [base, alternateBase] : [base]) {
+					const target = targetPath(expandWord(targetToken, activeEnvironment), candidateBase);
+					if (target && target !== "/dev" && !target.startsWith("/dev/")) targets.push(target);
+				}
 			}
 			index += 1;
 		}
 
+		// allow-comment: a compound-command keyword (`do cd x`, `then rm y`) precedes the real command in its segment.
+		let negated = false;
+		if (words[0]?.literal && words[0].text === "done" && openLoops > 0) openLoops -= 1;
+		while (words[0]?.literal && ["do", "then", "else", "elif", "{", "!", "time"].includes(words[0].text)) {
+			if (words[0].text === "!") negated = !negated;
+			if (words[0].text === "do") openLoops += 1;
+			words.shift();
+		}
 		if (words[0]?.text === "export") {
 			for (const assignment of words.slice(1)) {
 				const match = assignment.text.match(/^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/);
@@ -673,13 +775,27 @@ function extractTargets(source) {
 			continue;
 		}
 		const nextBase = changedDirectory(words, base, activeEnvironment);
+		if (nextBase?.anchored) {
+			const following = segments[segmentIndex + 1];
+			const followingWord = following?.[0]?.type === "word" ? following[0].parts.map((part) => part.text).join("") : "";
+			if (negated) nextBase.path = base;
+			else if (segment.after === "&&") guards.push({ kind: "chain", previousBase: base, startIndex: segmentIndex + 1 });
+			// allow-comment: `break` and `continue` outside a loop only warn and the shell goes on, and `return` outside a function does the same, so only `exit` or a loop exit inside an open loop skips the later writes.
+			else if (segment.after === "||" && (followingWord === "exit" || (openLoops > 0 && ["continue", "break"].includes(followingWord))) && following.every((token, position) => token.type === "word" && (position === 0 || (position === 1 && /^\d+$/.test(token.parts.map((part) => part.text).join("")))))) {
+				guards.push({ kind: "loop", previousBase: base, depth: openLoops });
+				segmentIndex += 1;
+			} else nextBase.path = base;
+		}
 		if (nextBase) {
+			const alternate = alternateBase && !nextBase.anchored ? changedDirectory(words, alternateBase, { ...activeEnvironment, PWD: alternateBase }) : null;
+			alternateBase = alternate && alternate.path !== nextBase.path ? alternate.path : null;
 			hasExplicitDirectoryContext = nextBase.explicit || (hasExplicitDirectoryContext && !implicitTargetSeen);
 			base = nextBase.path;
 			activeEnvironment.PWD = base;
 			continue;
 		}
 		targets.push(...commandTargets(words, base, hasExplicitDirectoryContext));
+		if (alternateBase) targets.push(...commandTargets(words, alternateBase, false));
 	}
 	return [...new Set(targets.filter((target) => target && !insideFreshTemp(target)))];
 }
