@@ -18,6 +18,12 @@ Categories:
 Patch-level fixes that change nothing the user can observe are intentionally
 omitted; the broadcast budget is for things the user benefits from knowing.
 
+## [v2.0.35]
+
+### Added
+
+- Assess workflow changes against observed production use.
+
 ## [v2.0.32]
 
 ### Added
