@@ -2,75 +2,61 @@
 #
 # Setup: git config core.hooksPath hooks
 
-if [ -f "CLAUDE.md" ] && [ -f "AGENTS.md" ]; then
-  if ! cmp -s CLAUDE.md AGENTS.md; then
-    echo "ERROR: CLAUDE.md and AGENTS.md drifted apart." >&2
-    exit 1
-  fi
-fi
-
 if [ -x "bin/check-no-symlinks" ]; then
   if ! bin/check-no-symlinks; then
     exit 1
   fi
 fi
 
+. "$(dirname "$0")/build-from-index.sh"
+if ! snapshot_begin; then
+  echo "ERROR: could not snapshot the index for generated output." >&2
+  exit 1
+fi
+
+if in_snapshot test -f CLAUDE.md && in_snapshot test -f AGENTS.md; then
+  if ! in_snapshot cmp -s CLAUDE.md AGENTS.md; then
+    echo "ERROR: CLAUDE.md and AGENTS.md drifted apart." >&2
+    exit 1
+  fi
+fi
+
 circus_script="packages/circus/bin/circus"
-if [ -f ".claude-plugin/marketplace.json" ]; then
-	if [ ! -x "$circus_script" ]; then
-		echo "ERROR: canonical Circus executable not found at $circus_script." >&2
-		exit 1
-	fi
+if in_snapshot test -f .claude-plugin/marketplace.json; then
+  if ! in_snapshot test -x "$circus_script"; then
+    echo "ERROR: canonical Circus executable not found at $circus_script." >&2
+    exit 1
+  fi
   PLUGIN_VERSIONS_GIT_CMD=$(ps -o args= -p $PPID 2>/dev/null || echo "git commit")
   export PLUGIN_VERSIONS_GIT_CMD
-  if ! "$circus_script" plugins versions --staged .; then
+  if ! in_snapshot "$circus_script" plugins versions --staged .; then
     echo "ERROR: $circus_script plugins versions --staged failed." >&2
     exit 1
   fi
-  if ! "$circus_script" plugins build . >/dev/null; then
+  if ! in_snapshot "$circus_script" plugins build . >/dev/null; then
     echo "ERROR: $circus_script plugins build failed." >&2
     exit 1
   fi
-  # allow-comment: generated output reflects the working tree, so stage it only for plugins this commit stages; another session's dirty plugin must not ride along.
-  staged_plugins=$(git diff --cached --name-only -- packages | awk -F/ 'NF > 2 { print $2 }' | sort -u)
-  for plugin in $staged_plugins; do
-    unstaged=$(git diff --name-only -- "packages/$plugin"; git ls-files --others --exclude-standard -- "packages/$plugin")
-    if [ -n "$unstaged" ]; then
-      echo "ERROR: packages/$plugin is partially staged; its generated adapter would mix staged and unstaged source. Stage or set aside the rest first." >&2
-      printf '%s\n' "$unstaged" >&2
-      exit 1
-    fi
-    if [ -d ".agents/plugins/generated/$plugin" ]; then
-      git add -A -f ".agents/plugins/generated/$plugin"
-    fi
-    if [ -f "packages/$plugin/.codex-plugin/plugin.json" ]; then
-      git add -A "packages/$plugin/.codex-plugin/plugin.json"
-    fi
-    git ls-files "packages/$plugin/skills/*/SKILL.claude.md" | while IFS= read -r claude_skill; do
-      git add -A "$(dirname "$claude_skill")/SKILL.md"
-    done
-    find "packages/$plugin" -path "*/skills/*/SKILL.claude.md" -type f | while IFS= read -r claude_skill; do
-      git add "$(dirname "$claude_skill")/SKILL.md"
-    done
-  done
-  if [ -n "$staged_plugins" ] && [ -f ".agents/plugins/marketplace.json" ]; then
-    git add -f ".agents/plugins/marketplace.json"
-  fi
-  if ! "$circus_script" plugins check . >/dev/null; then
+  if ! in_snapshot "$circus_script" plugins check . >/dev/null; then
     echo "ERROR: $circus_script plugins check failed." >&2
-    "$circus_script" plugins check . >&2
+    in_snapshot "$circus_script" plugins check . >&2
     exit 1
   fi
 fi
 
 pages_script="bin/build-pages"
-if [ -x "$pages_script" ] && [ -f "docs/index.html" ]; then
-  if ! "$pages_script" . >/dev/null; then
+if in_snapshot test -x "$pages_script" && in_snapshot test -f docs/index.html; then
+  if ! in_snapshot "$pages_script" . >/dev/null; then
     echo "ERROR: $pages_script failed." >&2
     exit 1
   fi
-  git add -A "docs/site-data.json" "docs/assets/og-card.svg" "docs/assets/og-image.png" "docs/index.html" "docs/agent-fieldkit"
 fi
+
+if ! snapshot_stage_delta; then
+  echo "ERROR: staging generated output from the index snapshot failed." >&2
+  exit 1
+fi
+snapshot_end
 
 # Hand over to the operator's global hooks (git-discipline) once the
 # repo-owned checks pass. A repo-local core.hooksPath replaces the global
