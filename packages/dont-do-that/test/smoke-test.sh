@@ -1151,6 +1151,53 @@ expect_deny "pr-discipline: body with ## Test plan header" \
   "$(pretool_bash $'gh pr create --title "Honest title here" --body "## Test plan\n- [ ] foo"')" \
   "pr-discipline"
 
+expect_deny "pr-discipline: test count without a heading" \
+  "$(pretool_bash $'gh pr create --title "Honest title here" --body "The chart fits on a tablet.\n\nnpm test: 520 groen"')" \
+  "pr-discipline"
+
+expect_deny "pr-discipline: renamed test section with a command list" \
+  "$(pretool_bash $'gh pr create --title "Honest title here" --body "The chart fits.\n\n## Controle\n- `npm test`"')" \
+  "pr-discipline"
+
+expect_deny "pr-discipline: Dutch Getoetst heading" \
+  "$(pretool_bash $'gh pr edit 12 --body "The chart fits.\n\n## Getoetst\nAlles"')" \
+  "pr-discipline"
+
+expect_deny "pr-discipline: English pass count" \
+  "$(pretool_bash $'gh pr create --title "Honest title here" --body "Adds export.\n\n598 tests passed locally."')" \
+  "pr-discipline"
+
+expect_deny "pr-discipline: open author check" \
+  "$(pretool_bash $'gh pr create --title "Honest title here" --body "Adds export.\n\nNiet bekeken in de draaiende app."')" \
+  "pr-discipline"
+
+expect_deny "pr-discipline: RSpec summary line" \
+  "$(pretool_bash $'gh pr create --title "Honest title here" --body "Adds export.\n\n202 examples, 0 failures"')" \
+  "pr-discipline"
+
+expect_deny "pr-discipline: bare Not tested" \
+  "$(pretool_bash $'gh pr create --title "Honest title here" --body "Adds export.\n\nNot tested."')" \
+  "pr-discipline"
+
+expect_deny "pr-discipline: escape inside the body does not lift the check" \
+  "$(pretool_bash $'gh pr create --title "Honest title here" --body "npm test: 520 groen # pr-test-report-ok\n\nAdds export."')" \
+  "pr-discipline"
+
+expect_allow "pr-discipline: product copy about an unverified user passes" \
+  "$(pretool_bash $'gh pr create --title "Honest title here" --body "Deze gebruiker is nog niet geverifieerd, dus de knop blijft grijs."')"
+
+expect_allow "pr-discipline: quoted product copy saying not verified passes" \
+  "$(pretool_bash $'gh pr create --title "Honest title here" --body "De melding ‘not verified’ blijft zichtbaar tot de gebruiker zijn adres bevestigt."')"
+
+expect_allow "pr-discipline: CI duration table in a performance PR passes" \
+  "$(pretool_bash $'gh pr create --title "Honest title here" --body "CI got faster.\n\n| Job | Before | After |\n|---|---|---|\n| npm test | 8m12s | 5m04s |"')"
+
+expect_allow "pr-discipline: reproduction section passes" \
+  "$(pretool_bash $'gh pr create --title "Honest title here" --body "Export works again.\n\n## Reproductie\nOpen a patient without treatments and press Export."')"
+
+expect_allow "pr-discipline: repository-required test report passes with its escape" \
+  "$(pretool_bash $'gh pr create --title "Honest title here" --body "Adds export.\n\nnpm test: 520 groen" # pr-test-report-ok')"
+
 expect_deny "pr-discipline: body with Generated with Claude Code footer" \
   "$(pretool_bash $'gh pr create --title "Honest title here" --body "Body text.\n\n🤖 Generated with Claude Code"')" \
   "pr-discipline"

@@ -1,5 +1,5 @@
 #!/bin/bash
-# PreToolUse:Bash guard for gh pr create / gh pr edit. allow-comment: hook-header documenting the matchers and the operator escape, same pattern as sibling no-remote-create.sh. Blocks when the title uses a placement-verb dodge (git-discipline Rule 1 vocabulary) or the body carries fixed-section or AI-attribution template signatures (## Summary / ## Test plan headers, generated-with footer, Co-Authored-By trailer with an @anthropic.com email). Also blocks gh pr create / gh pr ready when the head branch sits behind its base, because a pull request is offered against the tip of its base and GitHub reporting MERGEABLE only means 'no conflict', not 'current'. PR-time enforcement closes the gap left by the git-discipline commit-subject and commit-trailers guards, which fire on git commit but never on gh pr create.
+# PreToolUse:Bash guard for gh pr create / gh pr edit. allow-comment: hook-header documenting the matchers and the operator escape, same pattern as sibling no-remote-create.sh. Blocks when the title uses a placement-verb dodge (git-discipline Rule 1 vocabulary) or the body carries fixed-section or AI-attribution template signatures (## Summary / ## Test plan headers, generated-with footer, Co-Authored-By trailer with an @anthropic.com email) or reports test runs and open author checks. Also blocks gh pr create / gh pr ready when the head branch sits behind its base, because a pull request is offered against the tip of its base and GitHub reporting MERGEABLE only means 'no conflict', not 'current'. PR-time enforcement closes the gap left by the git-discipline commit-subject and commit-trailers guards, which fire on git commit but never on gh pr create.
 
 guard_pr_discipline() {
   local input="$1"
@@ -63,14 +63,32 @@ guard_pr_discipline() {
   local checkbox
   checkbox=$(grep -oE '(^|\\n|(--body|-b)[=[:space:]]+["'"'"']?)[[:space:]]*([-*+]|[0-9]+[.)])[[:space:]]+\[ \]([[:space:]][^\\]{0,60})?' <<< "$content" | head -1 | sed -E 's/^(\\n|(--body|-b)[=[:space:]]+["'"'"']?)?[[:space:]]*//')
   if [ -n "$checkbox" ]; then
-    dd_emit_deny pr-discipline "PR body contains an open task: '${checkbox}'. Do it now and record the result, or give it its own backlog item and remove the line from the PR."
+    dd_emit_deny pr-discipline "PR body contains an open task: '${checkbox}'. Complete it, remove the line from the PR and report the outcome in your handoff to the operator, or give it its own backlog item."
   fi
 
   # allow-comment: a pull request is the proving ground where the author shows the change works before it goes live, not a hand-off to a reviewer. A heading that tells "the reviewer" what to check delegates verification the author owes; nobody else runs it. The only thing a PR asks a person is for knowledge the author lacks, such as a domain fact, and that is a question to a named person, not a checklist. Matched on markdown headings only (inline bodies carry a literal \n before the #), so prose that mentions a reviewer passes.
   local reviewer_heading
   reviewer_heading=$(grep -oiE '(^|\\n)[[:space:]]*#+[[:space:]]+[^\\]*(reviewer|op (moet|te) letten|to (look|watch) (out )?for)[^\\]*' <<< "$content" | head -1 | sed -E 's/^(\\n)?[[:space:]]*#+[[:space:]]+//')
   if [ -n "$reviewer_heading" ]; then
-    dd_emit_deny pr-discipline "PR body hands a check to the reviewer under '${reviewer_heading}'. A PR is the proving ground where the author shows the change works; nobody else runs that check. Run each one now and record what it showed, and keep only a question that needs knowledge you lack, addressed to the person who has it. Remove the section."
+    dd_emit_deny pr-discipline "PR body hands a check to the reviewer under '${reviewer_heading}'. A PR is the proving ground where the author shows the change works; nobody else runs that check. Run each one now and report the outcome in your handoff to the operator, not in the PR. Keep only a question that needs knowledge you lack, addressed to the person who has it. Remove the section."
+  fi
+
+  # allow-comment: a test-run report in a PR body tells the reviewer nothing CI does not already show, and an open author check is work the author still owes. The harness PR template asks for one under '## Test plan'; agents rename it to '## Getoetst', '## Controle' or drop the heading. Matched on content, line by line, after turning literal \n from inline --body strings into newlines. Behavior evidence passes: a capture, a measurement table (a test command beside durations, without a pass count) or a '## Reproductie' section. '# pr-test-report-ok' as the last thing on the command line is for a repository whose own instructions require a test report; it passes only this check.
+  if ! [[ "$cmd" =~ \#[[:space:]]*pr-test-report-ok[[:space:]]*$ ]]; then
+    local report_line verdict heading count rspec run open_nl open_en
+    verdict='(groen|green|passed|passes|passing|geslaagd|slaagt)'
+    heading='^[[:space:]]*#+[[:space:]]*(test ?plan|tests?|testing|getoetst|getest|controles?|verificatie|verification|geverifieerd|verified)[[:space:]:]*$'
+    count="(^|[^[:alnum:]/])[0-9]+[[:space:]]+((tests?|specs?|examples?|voorbeelden|scenarios?)[[:space:]]+)?${verdict}([^[:alpha:]]|$)"
+    rspec='(^|[^[:alnum:]])[0-9]+ (examples?|tests?|runs?), [0-9]+ (failures?|errors?)'
+    run="(npm (run )?test|yarn test|pnpm test|playwright test|rspec|rails test|pytest|go test|cargo test|swift test|mix test)[^[:alpha:]|]{0,12}${verdict}([^[:alpha:]]|$)"
+    open_nl='(^|[[:space:](])(nog )?niet (bekeken|getoetst|getest|gecontroleerd)([^[:alpha:]]|$)'
+    open_en='(^|[[:space:](])not (yet )?((tested|verified|checked) (in|on|against|with) |tested([.;]|$))'
+    report_line=$(sed 's/\\n/\n/g' <<< "$content" \
+      | command grep -iE -e "$heading" -e "$count" -e "$rspec" -e "$run" -e "$open_nl" -e "$open_en" \
+      | head -1 | sed -E 's/^[[:space:]]+//' | cut -c1-120)
+    if [ -n "$report_line" ]; then
+      dd_emit_deny pr-discipline "PR body reports test runs or open author checks: '${report_line}'. The reviewer cannot act on that: CI shows the runs, and an open check is yours to finish before the PR. Remove it. Keep evidence of the behavior (a capture, a measurement, a reproduction) and report blockers in your handoff to the operator. This applies whatever the heading or language; a harness PR template ('## Summary', '## Test plan') is never a repository requirement."
+    fi
   fi
 
   dd_pr_image_links "$content"
