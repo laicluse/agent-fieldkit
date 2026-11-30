@@ -4,7 +4,10 @@
       {
         "matcher": "startup|resume",
         "hooks": [
-          { "type": "command", "command": "${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/hooks/install-runtime.sh" }
+          {
+            "type": "command",
+            "command": "${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/hooks/install-runtime.sh"
+          }
         ]
       }
     ],
@@ -12,7 +15,21 @@
       {
         "matcher": "Bash|Edit|Write|MultiEdit|apply_patch",
         "hooks": [
-          { "type": "command", "command": "${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/hooks/occupancy.sh" }
+          {
+            "type": "command",
+            "command": "${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/hooks/occupancy.sh"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash|Edit|Write|MultiEdit|apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/hooks/occupancy.sh"
+          }
         ]
       }
     ]

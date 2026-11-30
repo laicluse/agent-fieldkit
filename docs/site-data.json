@@ -194,7 +194,7 @@
 		},
 		{
 			"name": "dibs",
-			"version": "2.0.86",
+			"version": "2.0.87",
 			"category": "workflow",
 			"summary": "Keeps one coding agent in charge of a working directory at a time with a cross-platform occupancy lock.",
 			"support": [
@@ -206,7 +206,7 @@
 			"sourcePath": "packages/dibs",
 			"sourceUrl": "https://github.com/laicluse/agent-fieldkit/tree/main/packages/dibs",
 			"skillCount": 2,
-			"commandCount": 5,
+			"commandCount": 6,
 			"hookFileCount": 4,
 			"latestChange": {
 				"version": "v2.0.81",
@@ -238,7 +238,7 @@
 		},
 		{
 			"name": "git-discipline",
-			"version": "2.0.110",
+			"version": "2.0.111",
 			"category": "workflow",
 			"summary": "Coordinates verified worktree candidates, atomic default-branch merges, and shared commit and push enforcement.",
 			"support": [
@@ -635,7 +635,7 @@
 	"changelog": [
 		{
 			"plugin": "git-discipline",
-			"packageVersion": "2.0.110",
+			"packageVersion": "2.0.111",
 			"detailPath": "agent-fieldkit/git-discipline/",
 			"version": "v2.0.103",
 			"type": "Fixed",
@@ -653,7 +653,7 @@
 		},
 		{
 			"plugin": "dibs",
-			"packageVersion": "2.0.86",
+			"packageVersion": "2.0.87",
 			"detailPath": "agent-fieldkit/dibs/",
 			"version": "v2.0.81",
 			"type": "Fixed",

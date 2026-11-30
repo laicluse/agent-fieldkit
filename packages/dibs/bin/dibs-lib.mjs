@@ -15,7 +15,7 @@ export const BLOCKED_DIRECTORY_SUGGESTION = [
 ].join(' ');
 const MAX_DESCRIPTION_LENGTH = 80;
 
-function agentHomeDir() {
+export function agentHomeDir() {
   return process.env.LAICLUSE_HOME || join(homedir(), '.laicluse');
 }
 
@@ -72,7 +72,7 @@ function loadExcludes() {
   return out;
 }
 
-function isExcluded(realpath) {
+export function isExcluded(realpath) {
   for (const excluded of loadExcludes()) {
     if (realpath === excluded || realpath.startsWith(`${excluded}/`)) return true;
   }

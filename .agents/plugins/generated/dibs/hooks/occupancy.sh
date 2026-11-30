@@ -132,6 +132,10 @@ occ_bash_command() {
 occ_bash_write_targets() {
 	local command="$1" cwd="$2" parser="$OCC_DIR/bin/bash-write-targets"
 	shift 2
+	if [ "$#" -eq 0 ] && [ "${OCC_TARGETS_FOR:-}" = "$cwd"$'\n'"$command" ]; then
+		[ -n "$OCC_TARGETS" ] && printf '%s\n' "$OCC_TARGETS"
+		return 0
+	fi
 	local machine_parser="${LAICLUSE_HOME:-$HOME/.laicluse}/dibs/runtime/bash-write-targets"
 	[ -x "$machine_parser" ] && parser="$machine_parser"
 	[ -f "$parser" ] || return 1
@@ -444,13 +448,102 @@ occ_release() {
   node "$dibs" "$@" >/dev/null 2>&1 || true
 }
 
+# allow-comment: load-bearing. A Dibs-excluded repository has no lock, so the commit is where another agent's uncommitted work would leak into this agent's history. bin/excluded-commit.mjs records which files this session changes there (prepare before, confirm after the tool ran); git-discipline's pre-commit asks it whether the index holds anything else. Here the hook only refuses the obvious sweeps early. Everything fails open. Attribution is keyed on the single conversation (Codex thread or host session id), never on the resumable lock owner: two Codex sessions in one cmux workspace share an owner but not their edits.
+occ_attribution_key() {
+  local input="$1" sid
+  if [ -n "${CODEX_THREAD_ID:-}" ]; then printf 'codex:%s\n' "$CODEX_THREAD_ID"; return 0; fi
+  sid="$(occ_session "$input")"
+  [ -n "$sid" ] && printf 'claude:%s\n' "$sid"
+}
+
+occ_tool_id() {
+  jq -r '.tool_use_id // .toolUseId // .tool_call_id // .call_id // empty' <<< "$1" 2>/dev/null
+}
+
+occ_pending_exists() {
+  local key="$1" digest dir
+  digest="$(printf '%s' "$key" | shasum -a 256 2>/dev/null | cut -c1-32)"
+  [ -n "$digest" ] || return 0
+  dir="${LAICLUSE_HOME:-$HOME/.laicluse}/dibs/excluded-commits/pending/$digest"
+  [ -d "$dir" ] || return 1
+  compgen -G "$dir/*/*.json" >/dev/null
+}
+
+occ_excluded_commit() {
+  local verb="$1" input="$2" key module="$OCC_DIR/bin/excluded-commit.mjs" out status path abs cwd command tool_id
+  if [ "$verb" = confirm ]; then
+    compgen -G "${LAICLUSE_HOME:-$HOME/.laicluse}/dibs/excluded-commits/pending/*/*/*.json" >/dev/null || return 0
+  fi
+  command -v node >/dev/null 2>&1 && [ -f "$module" ] || return 0
+  case "$verb" in
+    gate)
+      command="$(occ_bash_command "$input")"
+      [[ "$command" == *git* ]] || return 0
+      [[ "$command" =~ (add|stage|commit|--continue) ]] || return 0
+      key="$(occ_attribution_key "$input")"
+      cwd="$(occ_tool_workdir "$input")"
+      out="$(occ_bash_command "$input" | node "$module" gate "$key" "$cwd" 2>/dev/null)"
+      status=$?
+      if [ "$status" -eq 2 ] && [ -n "$out" ]; then
+        printf '%s\n' "$out" >&2
+        exit 2
+      fi
+      ;;
+    prepare|confirm)
+      if [ "$verb" = prepare ] && [ "$(occ_tool "$input")" = "Bash" ] && [ -z "${OCC_TARGETS:-}" ]; then return 0; fi
+      key="$(occ_attribution_key "$input")"
+      [ -n "$key" ] || return 0
+      tool_id="$(occ_tool_id "$input")"
+      if [ "$verb" = confirm ]; then
+        occ_pending_exists "$key" || return 0
+        if [ -n "$tool_id" ]; then node "$module" confirm "$key" "$tool_id" >/dev/null 2>&1; return 0; fi
+      fi
+      set --
+      while IFS= read -r path; do
+        [ -n "$path" ] || continue
+        abs="$(occ_abs_path "$input" "$path")" && set -- "$@" "$abs"
+      done < <(
+        if [ "$(occ_tool "$input")" = "Bash" ]; then
+          cwd="$(occ_tool_workdir "$input")"
+          [ -n "$cwd" ] && occ_bash_write_targets "$(occ_bash_command "$input")" "$cwd"
+        else
+          occ_json_tool_paths "$input"
+          [ "$(occ_tool "$input")" = "apply_patch" ] && occ_patch_paths "$input"
+        fi
+      )
+      if [ "$verb" = confirm ]; then node "$module" confirm "$key" "$tool_id" "$@" >/dev/null 2>&1
+      elif [ "$#" -gt 0 ]; then node "$module" prepare "$key" "$tool_id" "$@" >/dev/null 2>&1; fi
+      return 0
+      ;;
+  esac
+}
+
 occ_dispatch() {
   local input="$1"
   case "$(occ_event "$input")" in
     SessionEnd)   occ_release "$input" ;;
     PreToolUse)
       case "$(occ_tool "$input")" in
-        Bash|Edit|Write|MultiEdit|apply_patch) occ_gate "$input" ;;
+        Bash|Edit|Write|MultiEdit|apply_patch)
+          if [ "$(occ_tool "$input")" = "Bash" ]; then
+            local targets_cwd targets_command
+            targets_cwd="$(occ_tool_workdir "$input")"
+            targets_command="$(occ_bash_command "$input")"
+            if [ -n "$targets_cwd" ] && [ -n "$targets_command" ]; then
+              OCC_TARGETS="$(occ_bash_write_targets "$targets_command" "$targets_cwd")"
+              OCC_TARGETS_FOR="$targets_cwd"$'\n'"$targets_command"
+              export OCC_TARGETS OCC_TARGETS_FOR
+            fi
+          fi
+          occ_gate "$input"
+          [ "$(occ_tool "$input")" = "Bash" ] && occ_excluded_commit gate "$input"
+          occ_excluded_commit prepare "$input"
+          ;;
+      esac
+      ;;
+    PostToolUse)
+      case "$(occ_tool "$input")" in
+        Bash|Edit|Write|MultiEdit|apply_patch) occ_excluded_commit confirm "$input" ;;
       esac
       ;;
   esac
