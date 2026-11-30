@@ -21,6 +21,17 @@
 					}
 				]
 			}
+		],
+		"PostToolUse": [
+			{
+				"matcher": "Bash|Edit|Write|MultiEdit|apply_patch",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "hook_entry=\"${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/hooks/occupancy.sh\"; if [ ! -x \"$hook_entry\" ]; then printf '%s\\n' '{\"systemMessage\":\"dibs PostToolUse hook entry is unavailable.\"}'; exit 0; fi; \"$hook_entry\""
+					}
+				]
+			}
 		]
 	}
 }

@@ -496,7 +496,45 @@ function requireUniqueMigrationVersions() {
   }
 }
 
+// allow-comment: load-bearing. In a Dibs-excluded repository agents share one checkout, so the Dibs runtime decides whether this commit's index holds another agent's work. It runs in its own process with a one-second budget; only a complete refusal from it blocks the commit, and any fault, timeout or missing runtime lets the commit continue to the checks below.
+const EXCLUDED_COMMIT_CHILD = `
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const { pathToFileURL } = require('url');
+(async () => {
+  let module = process.env.DIBS_EXCLUDED_COMMIT_MODULE;
+  if (!module) {
+    const runtime = path.join(process.env.LAICLUSE_HOME || path.join(os.homedir(), '.laicluse'), 'dibs', 'runtime');
+    const pointer = JSON.parse(fs.readFileSync(path.join(runtime, 'current.json'), 'utf8'));
+    if (!/^[0-9A-Za-z.+-]+$/.test(pointer.release)) return;
+    module = path.join(runtime, 'releases', pointer.release, 'bin', 'excluded-commit.mjs');
+  }
+  if (!fs.existsSync(module)) return;
+  const check = await import(pathToFileURL(module).href);
+  if (typeof check.precommit !== 'function' || typeof check.refusal !== 'function') return;
+  const text = check.refusal(check.precommit());
+  if (!text) return;
+  process.stdout.write(text);
+  process.exitCode = 2;
+})().catch(() => { process.exitCode = 0; });
+`;
+
+function guardExcludedCommit() {
+  let result;
+  try {
+    result = spawnSync(process.execPath, ['-e', EXCLUDED_COMMIT_CHILD], { encoding: 'utf8', timeout: 1000, killSignal: 'SIGKILL', stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch {
+    return;
+  }
+  if (result.error || result.status !== 2 || typeof result.stdout !== 'string') return;
+  const text = result.stdout.trim();
+  if (!text.startsWith('[dibs/excluded-commit] ') || !text.endsWith('[dibs/excluded-commit:end]')) return;
+  throw new GitDisciplineError(text.slice(0, -'[dibs/excluded-commit:end]'.length).trim());
+}
+
 function guardCommitCommand() {
+  guardExcludedCommit();
   requireUniqueMigrationVersions();
   const plan = authoringPlan();
   if (['author', 'complete-merge', 'complete-rebase', 'initialize-repository'].includes(plan.action)) return;
