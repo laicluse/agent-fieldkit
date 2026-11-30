@@ -256,12 +256,6 @@
       "order": 43,
       "function": "guard_repair_gate",
       "contract": "final-answer"
-    },
-    "outsourced-review": {
-      "lane": "stop-mutex",
-      "order": 55,
-      "function": "guard_outsourced_review",
-      "contract": "final-answer"
     }
   }
 }
