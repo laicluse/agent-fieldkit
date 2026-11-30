@@ -111,6 +111,8 @@ Stop guards block weak final answers and make the agent continue:
   Codex.
 - `verify`: blocks asking the operator to verify something the agent can check
   itself. Claude, Codex.
+- `outsourced-review`: blocks proposing that a colleague or their agent review
+  a change. Claude, Codex.
 - `duh`: blocks giving runnable recipes instead of running the action. Claude,
   Codex.
 - `compliance`: blocks reversible local confirmation questions after a clear
@@ -398,6 +400,10 @@ instead of verifying directly. Meta-references in backticks, quotes, and table
 cells are stripped before matching. Pass condition: actually verify with a test,
 curl, grep, screenshot, browser check, or other available tool, then prefix the
 conclusion with `Geverifieerd:`.
+
+### `outsourced-review`
+
+Blocks Stop when the assistant proposes handing a change to a colleague, code owner or their agent for review, such as "Sam als reviewer vragen", "laat Sam meekijken", or "ask the code owner to review". In a long-lived codebase every change touches someone's work, so that is no reason to involve them; whether the change is an improvement is the agent's question to settle with tests, measurements and an independent agent review. Fenced code and backticked text are stripped first. `🏁` does not exempt it. There is no escape token: when the operator explicitly asks for a colleague's review, do it without proposing it.
 
 ### `duh`
 

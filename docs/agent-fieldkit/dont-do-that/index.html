@@ -53,7 +53,7 @@
 						<p class="lede">Runs guardrail hooks and correction skills for common agent reflexes before they become repository damage.</p>
 						<div class="plugin-meta detail-meta" aria-label="Package metadata">
 							<span class="support-pill both">Claude + Codex</span>
-							<span class="meta-fact">2.0.102</span>
+							<span class="meta-fact">2.0.103</span>
 							<span class="meta-fact">4 skills</span>
 						</div>
 					</div>
@@ -139,6 +139,7 @@
 <li><code>repair-gate</code>: blocks a <code>🚦</code> that asks for a go to repair something inside the assignment. Claude, Codex.</li>
 <li><code>left-behind</code>: blocks naming a found defect and leaving it unfixed. Claude, Codex.</li>
 <li><code>verify</code>: blocks asking the operator to verify something the agent can check itself. Claude, Codex.</li>
+<li><code>outsourced-review</code>: blocks proposing that a colleague or their agent review a change. Claude, Codex.</li>
 <li><code>duh</code>: blocks giving runnable recipes instead of running the action. Claude, Codex.</li>
 <li><code>compliance</code>: blocks reversible local confirmation questions after a clear instruction while letting external irreversible gates stay questions. Claude, Codex.</li>
 <li><code>jargon</code>: blocks coined approval-gate <code>-go</code> compounds in operator-facing text. Claude, Codex.</li>
@@ -233,6 +234,8 @@
 <p>Blocks Stop when the answer names a defect it found and leaves it: &quot;niet in deze PR&quot;, &quot;heb ik laten liggen&quot;, &quot;niet aangeraakt&quot;, &quot;not in this PR&quot;. A defect found in the work at hand gets fixed in that work, and an unexplained finding gets investigated. Quoted spans and code are ignored. Pass condition: fix or investigate it, or start the sentence with <code>Bewust uitgesteld:</code> and name the gate the agent cannot pass itself, such as a host change that needs a go. A decision that belongs to someone else is not such a gate: a deferral that names one (&quot;dat besluit is van …&quot;, &quot;moet … nog beslissen&quot;) is blocked, and the agent looks up what was already decided and puts the rest to the operator with a recommendation. A choice addressed to the operator (&quot;aan jou&quot;) passes. What happens to parts that coding agents built is the agent's judgement, not a gate to hand to the operator.</p>
 <h3 id="verify"><code>verify</code></h3>
 <p>Blocks Stop when the assistant delegates verification to the operator with phrases like &quot;zou moeten werken&quot;, &quot;check of het werkt&quot;, or &quot;refresh de pagina&quot; instead of verifying directly. Meta-references in backticks, quotes, and table cells are stripped before matching. Pass condition: actually verify with a test, curl, grep, screenshot, browser check, or other available tool, then prefix the conclusion with <code>Geverifieerd:</code>.</p>
+<h3 id="outsourced-review"><code>outsourced-review</code></h3>
+<p>Blocks Stop when the assistant proposes handing a change to a colleague, code owner or their agent for review, such as &quot;Sam als reviewer vragen&quot;, &quot;laat Sam meekijken&quot;, or &quot;ask the code owner to review&quot;. In a long-lived codebase every change touches someone's work, so that is no reason to involve them; whether the change is an improvement is the agent's question to settle with tests, measurements and an independent agent review. Fenced code and backticked text are stripped first. <code>🏁</code> does not exempt it. There is no escape token: when the operator explicitly asks for a colleague's review, do it without proposing it.</p>
 <h3 id="duh"><code>duh</code></h3>
 <p>Blocks Stop when the assistant offers a runnable recipe for an action it could execute itself, such as &quot;je kunt dit doen door <code>cmd</code> te draaien&quot;, &quot;you can verify this by running <code>cmd</code>&quot;, &quot;Run <code>cmd</code> to see the result&quot;, or &quot;open the URL in your browser&quot;. Fenced code blocks are stripped first so documentation examples do not trigger.</p>
 <p>Pass condition: run the action and report the result, or prefix the line with <code>Instructie:</code> when the operator explicitly asked for a manual recipe.</p>
