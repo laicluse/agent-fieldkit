@@ -189,7 +189,7 @@ there.
 
 The same guard denies PR bodies with fixed-section or AI-attribution signatures:
 `## Summary`, `## Test plan`, a generated-with footer, or a `Co-Authored-By`
-trailer with an `@anthropic.com` email. It also denies an open task-list item (a line starting with `- [ ]` or
+trailer with an `@anthropic.com` email. It denies a test-run report or an open author check whatever its heading or language (`npm test: 520 groen`, `202 examples, 0 failures`, `## Getoetst`, `Niet bekeken in de draaiende app`), while measurements, captures and a reproduction pass; `# pr-test-report-ok` at the end of the command lifts only that check for a repository whose instructions require a report. It also denies an open task-list item (a line starting with `- [ ]` or
 `1. [ ]`): work for later does not belong in a PR. A ticked box stating what
 was shown may stay; what remains becomes its own backlog item.
 
