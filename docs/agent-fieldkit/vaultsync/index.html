@@ -53,7 +53,7 @@
 						<p class="lede">Automatically commit and verify Markdown vault changes locally, then rebase and push when an upstream exists, with conflict handling and Dibs coordination.</p>
 						<div class="plugin-meta detail-meta" aria-label="Package metadata">
 							<span class="support-pill both">Claude + Codex</span>
-							<span class="meta-fact">2.0.40</span>
+							<span class="meta-fact">2.0.41</span>
 							<span class="meta-fact">1 skill</span>
 						</div>
 					</div>
@@ -90,7 +90,7 @@
 <li>Publishes complete immutable runtime releases behind one stable machine launcher without depending on a coding-agent plugin cache path.</li>
 <li>Starts the daemon through a macOS LaunchAgent or a Linux systemd user service. Use <code>--no-service</code> for manual startup.</li>
 <li>Debounces dirty Git state before committing.</li>
-<li>Refuses machine-local home paths in new commits and outgoing history before shared content can be pushed.</li>
+<li>Refuses machine-local home paths in new commits and outgoing history before shared content can be pushed, identifying the affected file and line in content failures.</li>
 <li>Generates substantive English commit messages through the configured LLM command, with deterministic git-discipline-safe trailers.</li>
 <li>Preserves a failed commit-message provider as the primary diagnosis when the fallback commit also fails, including safely redacted stderr and the secondary commit failure.</li>
 <li>Publishes one <code>vaultsync.status.v1</code> status contract with sync phase, recovery guidance, last successful sync, and pending staged, unstaged, untracked, and unpushed work.</li>
@@ -129,7 +129,7 @@
 <p>vaultsync resolves <code>dibs</code> dynamically at runtime. <code>DIBS_BIN</code> remains an explicit override, otherwise vaultsync checks the installed plugin cache, <code>PATH</code>, and only then any legacy custom path in an older registration. New registrations do not pin versioned plugin-cache paths, so plugin updates do not leave vaultsync pointing at a removed <code>dibs</code> binary.</p>
 <p><code>runtime install</code> republishes the calling plugin version only when it is newer than the active machine runtime. Publication stages a complete runtime release before atomically changing the active pointer. Repeated startup hooks leave byte-identical launcher and pointer files untouched, so macOS does not repeatedly rediscover the same background item. If a LaunchAgent is already installed, a successful upgrade rewrites and restarts it through the stable launcher. This command is normally invoked by the plugin session hook.</p>
 <p><code>pause</code> always has an automatic resume deadline. The default is 120 minutes. If a pause expires while another live <code>dibs</code> holder still owns the checkout, vaultsync extends the pause by 60 minutes and repeats that rule until the lock clears.</p>
-<p>The built-in shareability gate rejects the current machine's home directory in added Git content, generated commit messages, and outgoing commits. Keep executable locations and other machine-specific values in environment overrides or user-level configuration. The optional verifier remains responsible for repository-specific content policy; vaultsync does not claim to remove PII from arbitrary prose.</p>
+<p>The built-in shareability gate rejects the current machine's home directory in added Git content, generated commit messages, and outgoing commits. Content failures identify the affected file and new-line number; paths requiring Git quoting retain that notation. Inspection fixes diff prefixes and blank-line context and disables color, external diff, and textconv. Keep executable locations and other machine-specific values in environment overrides or user-level configuration. The optional verifier remains responsible for repository-specific content policy; vaultsync does not claim to remove PII from arbitrary prose.</p>
 <h2 id="llm-command-contract">LLM Command Contract</h2>
 <p>The configured LLM command reads one JSON object from stdin and writes one JSON object to stdout. The protocol field is <code>vaultsync.llm.v1</code>.</p>
 <p>For commit messages:</p>

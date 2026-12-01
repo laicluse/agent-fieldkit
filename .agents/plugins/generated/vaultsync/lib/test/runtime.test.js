@@ -1167,7 +1167,7 @@ it('refuses to commit dirty content containing the current home path', () => {
 
   assert.throws(
     () => runNode([fixture.cli, 'now', fixture.local, '--json'], { env: fixture.env }),
-    /machine-local home path/,
+    /machine-local home path.*note\.md:3/s,
   );
   assert.equal(git(fixture.local, ['rev-list', '--left-right', '--count', 'HEAD...@{u}']), '0\t0');
   assert.match(git(fixture.local, ['status', '--porcelain']), /note\.md/);
@@ -1181,10 +1181,50 @@ it('refuses to push an existing ahead commit containing the current home path', 
 
   assert.throws(
     () => runNode([fixture.cli, 'now', fixture.local, '--json'], { env: fixture.env }),
-    /machine-local home path/,
+    /machine-local home path.*note\.md:3/s,
   );
   assert.equal(git(fixture.local, ['rev-list', '--left-right', '--count', 'HEAD...@{u}']), '1\t0');
   assert.equal(git(tmp, ['--git-dir', fixture.remote, 'log', '-1', '--pretty=%s']), 'Initial commit');
+});
+
+it('locates machine paths in multiple files with spaces and Unicode names', () => {
+  const fixture = syncFixture('shareability-locations');
+  writeFileSync(join(fixture.local, 'source résumé.md'), `# Source\n\nSource: ${fixture.env.HOME}/images/source.png\n`);
+  writeFileSync(join(fixture.local, 'metadata.json'), JSON.stringify({ source: `${fixture.env.HOME}/images/source.png` }, null, 2));
+
+  assert.throws(
+    () => runNode([fixture.cli, 'now', fixture.local, '--json'], { env: fixture.env }),
+    (error) => {
+      assert.match(error.message, /metadata\.json:2/);
+      assert.match(error.message, /source résumé\.md:3/);
+      assert.ok(!error.message.includes(fixture.env.HOME));
+      return true;
+    },
+  );
+});
+
+it('locates a second-hunk path despite custom Git diff presentation', () => {
+  const fixture = syncFixture('shareability-presentation');
+  mkdirSync(join(fixture.local, 'b'));
+  const path = 'b/source résumé.md';
+  const lines = Array.from({ length: 40 }, (_, index) => `Line ${index + 1}`);
+  lines[27] = '';
+  writeFileSync(join(fixture.local, path), `${lines.join('\n')}\n`);
+  git(fixture.local, ['add', path]);
+  git(fixture.local, ['commit', '-q', '-m', 'Seed existing source note']);
+  git(fixture.local, ['push', '-q']);
+  git(fixture.local, ['config', 'diff.mnemonicPrefix', 'true']);
+  git(fixture.local, ['config', 'diff.noprefix', 'true']);
+  git(fixture.local, ['config', 'diff.suppressBlankEmpty', 'true']);
+  git(fixture.local, ['config', 'color.diff', 'always']);
+  lines.splice(1, 1);
+  lines[28] = `Source: ${fixture.env.HOME}/images/source.png`;
+  writeFileSync(join(fixture.local, path), `${lines.join('\n')}\n`);
+
+  assert.throws(
+    () => runNode([fixture.cli, 'now', fixture.local, '--json'], { env: fixture.env }),
+    /machine-local home path.*b\/source résumé\.md:29/s,
+  );
 });
 
 it('allows a corrective commit that removes a machine-local home path', () => {

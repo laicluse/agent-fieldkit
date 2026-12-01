@@ -2,6 +2,13 @@
 
 The post-update broadcast shows the topmost section once per machine whenever the installed `version` in `.claude-plugin/plugin.json` changes. Keep entries short; categories are Breaking, Added, Changed, Fixed.
 
+## [v2.0.41]
+
+### Fixed
+
+- Machine-local home path failures identify the affected files and line numbers in staged content and outgoing changes, including filenames with spaces or Unicode. Source content stays out of the diagnostic.
+- Git configurations with forced diff colors no longer let added home paths bypass the gate. Inspection fixes prefixes and blank-line context and disables external diff and textconv.
+
 ## [v2.0.40]
 
 ### Added

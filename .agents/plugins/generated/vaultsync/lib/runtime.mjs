@@ -356,18 +356,52 @@ function localHomeLiterals(env = process.env) {
   return [...literals].filter((literal) => literal.length > 1);
 }
 
-function assertPortableContent(content, env = process.env) {
+function assertPortableContent(content, env = process.env, locations = []) {
   if (localHomeLiterals(env).some((literal) => content.includes(literal))) {
-    throw new Error('vaultsync: refusing machine-local home path in shared Git content; use PATH, an environment override, or local configuration');
+    const location = locations.length ? ` at ${locations.join(', ')}` : '';
+    throw new Error(`vaultsync: refusing machine-local home path in shared Git content${location}; use PATH, an environment override, or local configuration`);
   }
+}
+
+function assertPortableDiff(diff, env = process.env) {
+  const literals = localHomeLiterals(env);
+  const locations = [];
+  let path = '';
+  let lineNumber = null;
+  for (const line of diff.split('\n')) {
+    if (line.startsWith('diff --git ')) {
+      path = '';
+      lineNumber = null;
+    } else if (lineNumber === null && line.startsWith('+++ ')) {
+      path = line.slice(4).split('\t')[0].replace(/^("?)b\//, '$1');
+    } else if (line.startsWith('@@ ')) {
+      lineNumber = Number(line.match(/\+(\d+)/)[1]);
+    } else if (lineNumber !== null && line.startsWith('+')) {
+      if (literals.some((literal) => line.slice(1).includes(literal))) {
+        locations.push(`${path}:${lineNumber}`);
+      }
+      lineNumber++;
+    } else if (lineNumber !== null && line.startsWith(' ')) {
+      lineNumber++;
+    }
+  }
+  assertPortableContent(addedDiffContent(diff), env, locations);
+}
+
+function contentDiff(root, args) {
+  return gitOut(root, [
+    '-c', 'core.quotepath=false', '-c', 'diff.suppressBlankEmpty=false',
+    'diff', '--no-ext-diff', '--no-textconv', '--no-color',
+    '--src-prefix=a/', '--dst-prefix=b/', ...args,
+  ]);
 }
 
 function assertPortableOutgoingCommits(root, env = process.env) {
   if (!optionalUpstreamName(root)) return;
   const messages = gitOut(root, ['log', '--format=%B', '@{u}..HEAD']);
-  const patches = gitOut(root, ['diff', '--unified=0', '@{u}...HEAD']);
+  const patches = contentDiff(root, ['--unified=0', '@{u}...HEAD']);
   assertPortableContent(messages, env);
-  assertPortableContent(addedDiffContent(patches), env);
+  assertPortableDiff(patches, env);
 }
 
 function aheadBehind(root) {
@@ -1362,9 +1396,9 @@ function withPhase(phase, work) {
 function commitDirtyState(registration, reason, env = process.env) {
   const root = registration.rootRealpath;
   git(root, ['add', '-A']);
-  const diff = gitOut(root, ['diff', '--cached', '--no-ext-diff']);
+  const diff = contentDiff(root, ['--cached']);
   if (!diff.trim()) return { committed: false, paths: [] };
-  assertPortableContent(addedDiffContent(diff), env);
+  assertPortableDiff(diff, env);
   const paths = changedPaths(root, true);
   const generated = llmCommitMessage(registration, commitMessageDiff(diff), paths, reason);
   const message = generated.message;

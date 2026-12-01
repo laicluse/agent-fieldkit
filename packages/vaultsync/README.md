@@ -34,7 +34,7 @@ When registration targets the verified default branch, Vaultsync records local t
 - Publishes complete immutable runtime releases behind one stable machine launcher without depending on a coding-agent plugin cache path.
 - Starts the daemon through a macOS LaunchAgent or a Linux systemd user service. Use `--no-service` for manual startup.
 - Debounces dirty Git state before committing.
-- Refuses machine-local home paths in new commits and outgoing history before shared content can be pushed.
+- Refuses machine-local home paths in new commits and outgoing history before shared content can be pushed, identifying the affected file and line in content failures.
 - Generates substantive English commit messages through the configured LLM command, with deterministic git-discipline-safe trailers.
 - Preserves a failed commit-message provider as the primary diagnosis when the fallback commit also fails, including safely redacted stderr and the secondary commit failure.
 - Publishes one `vaultsync.status.v1` status contract with sync phase, recovery guidance, last successful sync, and pending staged, unstaged, untracked, and unpushed work.
@@ -92,7 +92,7 @@ vaultsync resolves `dibs` dynamically at runtime. `DIBS_BIN` remains an explicit
 
 `pause` always has an automatic resume deadline. The default is 120 minutes. If a pause expires while another live `dibs` holder still owns the checkout, vaultsync extends the pause by 60 minutes and repeats that rule until the lock clears.
 
-The built-in shareability gate rejects the current machine's home directory in added Git content, generated commit messages, and outgoing commits. Keep executable locations and other machine-specific values in environment overrides or user-level configuration. The optional verifier remains responsible for repository-specific content policy; vaultsync does not claim to remove PII from arbitrary prose.
+The built-in shareability gate rejects the current machine's home directory in added Git content, generated commit messages, and outgoing commits. Content failures identify the affected file and new-line number; paths requiring Git quoting retain that notation. Inspection fixes diff prefixes and blank-line context and disables color, external diff, and textconv. Keep executable locations and other machine-specific values in environment overrides or user-level configuration. The optional verifier remains responsible for repository-specific content policy; vaultsync does not claim to remove PII from arbitrary prose.
 
 ## LLM Command Contract
 
