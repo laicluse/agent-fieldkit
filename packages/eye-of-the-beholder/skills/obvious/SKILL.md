@@ -2,7 +2,7 @@
 name: obvious
 user-invocable: true
 description: >-
-  Clarify unclear controls, state, consequences, inline/modal/page/cell placement, or over-explaining UI. Use for cognitive or mental load, choice overload, hidden state, spec leakage, "onduidelijke knop", "te veel uitleg", or "why must I think about this"; also proactively when UI changed in this task needs explanation to be usable.
+  Clarify unclear controls, state, consequences, inline/modal/page/cell placement, or over-explaining UI. Use for cognitive or mental load, choice overload, hidden state, spec leakage, "onduidelijke knop", "te veel uitleg", or "why must I think about this"; also before delivering any UI feature added or changed in a project.
 ---
 
 # Obvious
@@ -15,7 +15,9 @@ Recall and record [the user's taste](../eye-of-the-beholder/taste.md) as it desc
 
 An invocation such as `obvious`, with no explicit pointer, refers to the relevant surface in the current conversation, recent output or supplied capture. Resolve that target and the user's task from context. Do not search for the literal skill name, reinterview established decisions or audit every project. Ask only when materially different targets remain plausible.
 
-Use this lens proactively when an authorized UI addition needs substantial explanation, introduces an extra decision or mode, or makes the user infer hidden state. Do not activate it for ordinary prose editing or launch an unrelated redesign because a familiar term appears.
+Run this lens before delivering every UI feature you add or change in a project, new or existing, not only when it feels heavy: any new control, mode, hint, label or status line. Your own helper copy is the usual suspect, because it reads as helpful to its author. Do not activate it for ordinary prose editing or launch an unrelated redesign because a familiar term appears.
+
+Never print a convention that behaves as expected in that interface: Esc cancels, clicking outside closes, × removes, Enter submits a single-line field. Keep a key hint where the interface deviates or an accident is costly, such as Enter in a multi-line composer. A mode hint such as "Click or type the word that belongs to X · Esc cancels" under an input is spec text; name the mode where the eye already is (the input's label, with the target word). A placeholder may carry an optional example; an instruction the user still needs while typing stays visible beside the field.
 
 An explicit invocation against an existing surface requests repair of that interaction within the current task boundaries, unless the user asks only for discussion, assessment or proposals. Proactive repair stays within UI added or changed in the current task; report burdens elsewhere without silently fixing them. Preserve accepted visual language, capabilities and independent preferences.
 

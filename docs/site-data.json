@@ -282,7 +282,7 @@
 		},
 		{
 			"name": "eye-of-the-beholder",
-			"version": "2.0.38",
+			"version": "2.0.39",
 			"category": "review",
 			"summary": "Makes visual work observable: screenshot, describe, measure, and compare layout, color, animation, and reference matches before declaring done.",
 			"support": [
@@ -297,9 +297,9 @@
 			"commandCount": 2,
 			"hookFileCount": 3,
 			"latestChange": {
-				"version": "v2.0.38",
+				"version": "v2.0.39",
 				"type": "Changed",
-				"summary": "Review read-only status and metadata alongside controls before delivering a repeated surface."
+				"summary": "Run the obvious lens before delivering every new or changed UI feature, and never print universal conventions such as \"Esc cancels\"."
 			}
 		},
 		{
@@ -689,11 +689,11 @@
 		},
 		{
 			"plugin": "eye-of-the-beholder",
-			"packageVersion": "2.0.38",
+			"packageVersion": "2.0.39",
 			"detailPath": "agent-fieldkit/eye-of-the-beholder/",
-			"version": "v2.0.38",
+			"version": "v2.0.39",
 			"type": "Changed",
-			"summary": "Review read-only status and metadata alongside controls before delivering a repeated surface.",
+			"summary": "Run the obvious lens before delivering every new or changed UI feature, and never print universal conventions such as \"Esc cancels\".",
 			"sourceUrl": "https://github.com/laicluse/agent-fieldkit/blob/main/packages/eye-of-the-beholder/CHANGELOG.md"
 		},
 		{

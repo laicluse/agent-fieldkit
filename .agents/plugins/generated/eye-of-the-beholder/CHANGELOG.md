@@ -1,5 +1,11 @@
 # eye-of-the-beholder changelog
 
+## [v2.0.39]
+
+### Changed
+
+- Run the obvious lens before delivering every new or changed UI feature, and never print universal conventions such as "Esc cancels".
+
 ## [v2.0.38]
 
 ### Changed

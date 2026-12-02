@@ -19,7 +19,7 @@ Capture at presentation resolution with enough product context to understand the
 
 Motion evidence must be playable by its recipient outside the capture browser (H.264 MP4, `yuv420p`, fast-start for ordinary desktop handoff; verify the delivered file) and must preserve the timing being judged: measure the displayed frame rate during the recorded interaction and report it. See [motion pitfalls](pitfalls/motion.md).
 
-When explanations compensate for unclear controls, hidden state or avoidable choices, use [obvious](../obvious/SKILL.md) to reconsider the interaction before polishing its copy. Do not turn an exact visual correction into an unrelated usability redesign.
+Before delivering a new or changed control, mode, hint, label or status line, run [obvious](../obvious/SKILL.md) over it, also when nobody reported a problem; when explanations compensate for unclear controls, hidden state or avoidable choices, use it to reconsider the interaction before polishing its copy. Do not turn an exact visual correction into an unrelated usability redesign.
 
 Assess separately:
 

@@ -40,7 +40,7 @@ The entry point selects `explore`, `define` and `review` as internal stages. In 
 
 ## Obvious
 
-Invoke `eye-of-the-beholder:obvious` against a screen, capture or recent result when the interface asks the user to decipher controls or read too much explanation. An invocation without a pointer uses the current conversation's relevant surface. The same skill can be selected when a UI addition introduces avoidable choices or hidden state. It investigates the task before changing copy, preserves meaningful information and accessibility, and verifies the resulting interaction. Necessary instructions and informed choices stay visible.
+Invoke `eye-of-the-beholder:obvious` against a screen, capture or recent result when the interface asks the user to decipher controls or read too much explanation. An invocation without a pointer uses the current conversation's relevant surface. It also runs before any new or changed UI feature is delivered, whether or not a problem was reported. It investigates the task before changing copy, preserves meaningful information and accessibility, and verifies the resulting interaction. Necessary instructions and informed choices stay visible.
 
 ## Workflow
 
