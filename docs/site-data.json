@@ -567,7 +567,7 @@
 		},
 		{
 			"name": "lifeline",
-			"version": "2.0.5",
+			"version": "2.0.6",
 			"category": "review",
 			"summary": "Three lifelines for when a first answer is not enough: research before choosing, verify doubtful claims, and rethink drifting projects from first principles.",
 			"support": [
@@ -582,9 +582,9 @@
 			"commandCount": 1,
 			"hookFileCount": 0,
 			"latestChange": {
-				"version": "v2.0.2",
-				"type": "Added",
-				"summary": "rethink returns a drifting project to first principles before another local fix is attempted."
+				"version": "v2.0.5",
+				"type": "Changed",
+				"summary": "inspire shows visual options as images before recommending one."
 			}
 		},
 		{
@@ -805,6 +805,15 @@
 			"sourceUrl": "https://github.com/laicluse/agent-fieldkit/blob/main/packages/laicluse-agent-fieldkit/CHANGELOG.md"
 		},
 		{
+			"plugin": "lifeline",
+			"packageVersion": "2.0.6",
+			"detailPath": "agent-fieldkit/lifeline/",
+			"version": "v2.0.5",
+			"type": "Changed",
+			"summary": "inspire shows visual options as images before recommending one.",
+			"sourceUrl": "https://github.com/laicluse/agent-fieldkit/blob/main/packages/lifeline/CHANGELOG.md"
+		},
+		{
 			"plugin": "whywhy",
 			"packageVersion": "2.0.6",
 			"detailPath": "agent-fieldkit/whywhy/",
@@ -812,15 +821,6 @@
 			"type": "Added",
 			"summary": "whywhy now ships from the public laicluse-agent-fieldkit marketplace.",
 			"sourceUrl": "https://github.com/laicluse/agent-fieldkit/blob/main/packages/whywhy/CHANGELOG.md"
-		},
-		{
-			"plugin": "lifeline",
-			"packageVersion": "2.0.5",
-			"detailPath": "agent-fieldkit/lifeline/",
-			"version": "v2.0.2",
-			"type": "Added",
-			"summary": "rethink returns a drifting project to first principles before another local fix is attempted.",
-			"sourceUrl": "https://github.com/laicluse/agent-fieldkit/blob/main/packages/lifeline/CHANGELOG.md"
 		},
 		{
 			"plugin": "pattern-memory",

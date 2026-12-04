@@ -18,6 +18,12 @@ Categories:
 Patch-level fixes that change nothing the user can observe are intentionally
 omitted; the broadcast budget is for things the user benefits from knowing.
 
+## [v2.0.5]
+
+### Changed
+
+- **`inspire` shows visual options as images before recommending one.** When the options differ in how something looks, such as diagram forms, posters or layouts, it fetches example images from the sources it found, checks each one, and shows them side by side with a label, a one-line description and the source link. Previously you got text and links, and had to open every source to judge.
+
 ## [v2.0.2]
 
 ### Added

@@ -126,6 +126,10 @@ When:
 
 Action: present concisely with trade-offs and sources. No exhaustive list, only the options that genuinely matter. **Rank by quality of the end result, not by ease of implementation.** "The fastest path" is not a recommendation; "the most promising" is. Criteria: accuracy, extensibility, community/momentum, and how well it serves the user's end goal.
 
+### Visual directions: show the examples, not only links
+
+When the options differ in how something looks (diagram forms, posters, layouts, UI patterns, maps), present existing examples as images before recommending a direction, without being asked, in either output mode. Fetch the images from the sources you found, view each one yourself, keep only those that show the option, and put them where the user sees images (an image surface the environment provides, otherwise a local page with the images side by side that the user can open). When no such surface reaches the user, say so and give the closest comparison available, with direct image links. Give each image a label, one sentence on what it shows, and its source link. Failure: answering "how should we visualize this?" with text and links only, so the user must open every source to judge.
+
 ### Discuss (challenge direction)
 
 When:
