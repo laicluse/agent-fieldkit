@@ -1,7 +1,7 @@
 ---
 name: eye-of-the-beholder
 description: >-
-  The entry point for visual and interaction design: building a new page, app or site whose look is not yet decided, requests to make something better, nicer, more beautiful, more convincing or clearer, new treatments, redesigns, design improvement loops and evaluations, unclear controls, excessive explanation, or feedback such as ugly, feels off, generic, looks AI-made, lelijk, or past niet. Routes usability repair, visual exploration and rendering review.
+  The entry point for visual and interaction design: building a new page, app, site, diagram, poster or dashboard, or the generator behind one, requests to make something better, nicer, more beautiful, more convincing or clearer, new treatments, redesigns, design improvement loops and evaluations, unclear controls, excessive explanation, or feedback such as ugly, feels off, generic, looks AI-made, lelijk, or past niet. Routes usability repair, visual exploration and rendering review.
 ---
 
 # Eye of the Beholder
@@ -22,6 +22,7 @@ Read [the user's taste](taste.md): recall their verdicts before any design decis
 
 | Situation | Route |
 | --- | --- |
+| Composing anything a person reads, sees or hears, including a generated page, diagram, poster, dashboard, sound or spoken output and the generator behind it | [obvious](../obvious/SKILL.md#compose-it-obvious-from-the-first-draft), before the first label |
 | Confusing controls, over-explaining UI, cognitive load, a task that requires avoidable interpretation, or where an action belongs: inline, modal, or its own page or cell | [obvious](../obvious/SKILL.md) |
 | Building a new page, app or site whose look nobody has decided, including a small or disposable one requested only as a working thing | [Starting a new surface](design-reasoning.md#starting-a-new-surface), before the first styles |
 | "Unslop", "slop", defaultism, a surface that looks generated or like every other one, or requests to improve a look that only produced small adjustments | [unslop](../unslop/SKILL.md) |

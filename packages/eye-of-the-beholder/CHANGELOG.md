@@ -1,5 +1,11 @@
 # eye-of-the-beholder changelog
 
+## [Unreleased]
+
+### Changed
+
+- Obvious covers everything people take in through their senses, from print and in-game signage to notification sounds and speech, and applies while composing: form first, text as the last resort, one home per concept, defaults unmarked.
+
 ## [v2.0.39]
 
 ### Changed

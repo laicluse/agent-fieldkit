@@ -2,10 +2,12 @@
 name: obvious
 user-invocable: true
 description: >-
-  Clarify unclear controls, state, consequences, inline/modal/page/cell placement, or over-explaining UI. Use for cognitive or mental load, choice overload, hidden state, spec leakage, "onduidelijke knop", "te veel uitleg", or "why must I think about this"; also before delivering any UI feature added or changed in a project.
+  Compose and repair anything people take in through their senses so it works without explanation: screens, print, diagrams and posters, signage in physical or 3D space, notification sounds, spoken output, and the generators behind them. Use while building one, and to clarify unclear controls, state, consequences, inline/modal/page/cell placement, or over-explaining UI. Use for cognitive or mental load, choice overload, hidden state, spec leakage, "onduidelijke knop", "te veel uitleg", or "why must I think about this"; also before delivering any surface added or changed in a project.
 ---
 
 # Obvious
+
+Obvious covers everything a person must take in through the senses: a sheet from the printer, a billboard in a 3D game, a notification sound, speech from a speaker, copy on a page, the buttons in an app. Whatever has to enter a human mind should cost the least work to understand. Reach first for form: position, grouping, shape, a familiar symbol or sound, a sensible default, timing. Text and explanation are the last resort, not the first, even though a language model's reflex is to write.
 
 Design language is not written language. Reduce the work of understanding and operating the interface; do not merely shorten its explanation. A paragraph beside an ambiguous button is a reason to inspect the interaction, not a request for a better paragraph.
 
@@ -15,11 +17,23 @@ Recall and record [the user's taste](../eye-of-the-beholder/taste.md) as it desc
 
 An invocation such as `obvious`, with no explicit pointer, refers to the relevant surface in the current conversation, recent output or supplied capture. Resolve that target and the user's task from context. Do not search for the literal skill name, reinterview established decisions or audit every project. Ask only when materially different targets remain plausible.
 
-Run this lens before delivering every UI feature you add or change in a project, new or existing, not only when it feels heavy: any new control, mode, hint, label or status line. Your own helper copy is the usual suspect, because it reads as helpful to its author. Do not activate it for ordinary prose editing or launch an unrelated redesign because a familiar term appears.
+Run this lens while composing and before delivering every surface you add or change in a project, new or existing, not only when it feels heavy: any new control, mode, hint, label or status line. Your own helper copy is the usual suspect, because it reads as helpful to its author. Do not activate it for purely editorial prose work or launch an unrelated redesign because a familiar term appears.
 
 Never print a convention that behaves as expected in that interface: Esc cancels, clicking outside closes, × removes, Enter submits a single-line field. Keep a key hint where the interface deviates or an accident is costly, such as Enter in a multi-line composer. A mode hint such as "Click or type the word that belongs to X · Esc cancels" under an input is spec text; name the mode where the eye already is (the input's label, with the target word). A placeholder may carry an optional example; an instruction the user still needs while typing stays visible beside the field.
 
-An explicit invocation against an existing surface requests repair of that interaction within the current task boundaries, unless the user asks only for discussion, assessment or proposals. Proactive repair stays within UI added or changed in the current task; report burdens elsewhere without silently fixing them. Preserve accepted visual language, capabilities and independent preferences.
+An explicit invocation against an existing surface requests repair of that interaction within the current task boundaries, unless the user asks only for discussion, assessment or proposals. Proactive repair stays within what the current task added or changed; report burdens elsewhere without silently fixing them. Preserve accepted visual language, capabilities and independent preferences.
+
+## Compose it obvious from the first draft
+
+Start empty and build up; never draft everything and prune. Apply this while composing, including to the generator that renders a surface. Name the receiver, the moment and what they must take away. Before writing the first word, give each concept one home: a position (row, column, group, moment), a heading or title, an icon or sound, or one legend entry. Then print only what no home already says:
+
+- When one state dominates, leave it unmarked and say so once (title or legend); mark the deviations. When the mix of states is what the reader came for, mark each state once.
+- Position and title are homes (see "Inventory repeated content" below): no chip, actor label, counter or sequence number repeats them, unless readers must refer to it elsewhere.
+- Use one recognizable, non-color cue per state; add a legend entry only when the cue needs decoding.
+- A value missing everywhere prints nothing, or once at group level ("owners not yet assigned"). A value missing in a few items is an exception: mark those.
+- Fit the channel. Print and stills have no hover; sound is heard once and has no legend. What the receiver needs travels in the channel they use.
+
+Failure: a generated process poster where every card shows a green "decided" border, its row's actor in capitals and a status chip equal to its title. Encode these rules in the generator (suppress a chip the title already contains, show an actor only where it differs from the row) so every rerender inherits them.
 
 ## Find the burden before changing the copy
 
@@ -55,6 +69,6 @@ Carry an already-authorized, understood correction through implementation withou
 
 Exercise the relevant states and transitions in the real runtime: what can the user recognize, what action is available, what changes, and what feedback confirms it? Include applicable empty, populated, pending, error and combined states, repeated use, keyboard/focus, accessible labeling and announcement of relevant status changes to assistive technology. Select cases that can invalidate this particular change rather than running a ritual checklist.
 
-Before delivery, inspect the fresh render of the whole touched surface in product context, at its actual populated density and narrowest supported width, including surviving explanations. For repeated surfaces, confirm internally which concepts now appear once and justify any labels still repeated per item; if only the wording changed, recheck whether shared headings, alignment or grouping would remove the original burden. Then list every value and every explanatory line on that render, in a sketch or mock as much as in product UI. A value listed twice fails the pass unless the second place adds what its home lacks. So does a caption, helper line, footnote or annotation that explains a visual: change the form until the surface reads without it, and keep such a line only when it still cannot. Use [review](../review/SKILL.md) for the rendering protocol. If runtime access is unavailable, disclose that limit and distinguish a proposal from a verified result. Never infer user acceptance or a measured usability improvement from fewer words, a screenshot, model agreement or passing technical tests.
+Before delivery, perceive the result the way its receiver will, in context and at actual populated density: a screen at its narrowest supported width, print at its intended size, a sound heard once in context, signage from its intended viewing distance. Include surviving explanations. For repeated surfaces, confirm internally which concepts now appear once and justify any labels still repeated per item; if only the wording changed, recheck whether shared headings, alignment or grouping would remove the original burden. Then list every value and every explanatory line on that render, in a sketch or mock as much as in product UI. A value listed twice fails the pass unless the second place adds what its home lacks. So does a caption, helper line, footnote or annotation that explains a visual: change the form until the surface reads without it, and keep such a line only when it still cannot. For visual output, use [review](../review/SKILL.md) for the rendering protocol; for sound or speech alone, the listening test suffices. If runtime access is unavailable, disclose that limit and distinguish a proposal from a verified result. Never infer user acceptance or a measured usability improvement from fewer words, a screenshot, model agreement or passing technical tests.
 
 Report the burden found, the interaction changed or deliberately preserved, the task exercised and any unresolved limitation briefly. Do not turn the diagnosis into more explanatory product text or an unsolicited UX lecture.
