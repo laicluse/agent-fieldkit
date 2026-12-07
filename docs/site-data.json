@@ -282,7 +282,7 @@
 		},
 		{
 			"name": "eye-of-the-beholder",
-			"version": "2.0.41",
+			"version": "2.0.42",
 			"category": "review",
 			"summary": "Makes visual work observable: screenshot, describe, measure, and compare layout, color, animation, and reference matches before declaring done.",
 			"support": [
@@ -680,7 +680,7 @@
 		},
 		{
 			"plugin": "eye-of-the-beholder",
-			"packageVersion": "2.0.41",
+			"packageVersion": "2.0.42",
 			"detailPath": "agent-fieldkit/eye-of-the-beholder/",
 			"version": "Unreleased",
 			"type": "Changed",

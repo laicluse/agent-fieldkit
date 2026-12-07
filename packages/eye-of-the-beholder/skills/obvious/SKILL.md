@@ -35,7 +35,9 @@ Start empty and build up; never draft everything and prune. Apply this while com
 
 Failure: a generated process poster where every card shows a green "decided" border, its row's actor in capitals and a status chip equal to its title. Encode these rules in the generator (suppress a chip the title already contains, show an actor only where it differs from the row) so every rerender inherits them.
 
-When mapping a process to help a team prepare its work, keep the phase titles that orient the team. Within each phase, describe what the team needs to understand or do. Include another party's part of the process only where it affects the team's work. Show what the team hands over, which result the team tracks, or what the team does when it arrives.
+Choose what to show and at what level of detail by asking who will read the overview and what they will use it for. Name recognizable stages in phase headings, even when another party carries them out. Put individual actions beneath the phase title. In an internal operations overview, show outside work where it affects the team. Include the inputs the team needs, its handoffs, and the results it waits for or acts on. Preserve source facts that affect the team's work, timing, responsibility, or costs. Keep conditional steps conditional and turn unsupported follow-up into an open question.
+
+Failure: replacing a phase named "Verification" with "Send the files", or moving a cost away from its documented owner.
 
 ## Find the burden before changing the copy
 
