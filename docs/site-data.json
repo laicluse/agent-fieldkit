@@ -282,7 +282,7 @@
 		},
 		{
 			"name": "eye-of-the-beholder",
-			"version": "2.0.40",
+			"version": "2.0.41",
 			"category": "review",
 			"summary": "Makes visual work observable: screenshot, describe, measure, and compare layout, color, animation, and reference matches before declaring done.",
 			"support": [
@@ -679,6 +679,15 @@
 			"sourceUrl": "https://github.com/laicluse/agent-fieldkit/blob/main/packages/bonsai/CHANGELOG.md"
 		},
 		{
+			"plugin": "eye-of-the-beholder",
+			"packageVersion": "2.0.41",
+			"detailPath": "agent-fieldkit/eye-of-the-beholder/",
+			"version": "Unreleased",
+			"type": "Changed",
+			"summary": "Obvious covers everything people take in through their senses, from print and in-game signage to notification sounds and speech, and applies while composing: form first, text as the last resort, one home per concept, defaults unmarked.",
+			"sourceUrl": "https://github.com/laicluse/agent-fieldkit/blob/main/packages/eye-of-the-beholder/CHANGELOG.md"
+		},
+		{
 			"plugin": "vaultsync",
 			"packageVersion": "2.0.41",
 			"detailPath": "agent-fieldkit/vaultsync/",
@@ -686,15 +695,6 @@
 			"type": "Fixed",
 			"summary": "Machine-local home path failures identify the affected files and line numbers in staged content and outgoing changes, including filenames with spaces or Unicode.",
 			"sourceUrl": "https://github.com/laicluse/agent-fieldkit/blob/main/packages/vaultsync/CHANGELOG.md"
-		},
-		{
-			"plugin": "eye-of-the-beholder",
-			"packageVersion": "2.0.40",
-			"detailPath": "agent-fieldkit/eye-of-the-beholder/",
-			"version": "Unreleased",
-			"type": "Changed",
-			"summary": "Obvious covers everything people take in through their senses, from print and in-game signage to notification sounds and speech, and applies while composing: form first, text as the last resort, one home per concept, defaults unmarked.",
-			"sourceUrl": "https://github.com/laicluse/agent-fieldkit/blob/main/packages/eye-of-the-beholder/CHANGELOG.md"
 		},
 		{
 			"plugin": "house-rules",

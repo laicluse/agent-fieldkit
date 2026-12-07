@@ -34,6 +34,8 @@ Start empty and build up; never draft everything and prune. Apply this while com
 
 Failure: a generated process poster where every card shows a green "decided" border, its row's actor in capitals and a status chip equal to its title. Encode these rules in the generator (suppress a chip the title already contains, show an actor only where it differs from the row) so every rerender inherits them.
 
+When mapping a process to help a team prepare its work, keep the phase titles that orient the team. Within each phase, describe what the team needs to understand or do. Include another party's part of the process only where it affects the team's work. Show what the team hands over, which result the team tracks, or what the team does when it arrives.
+
 ## Find the burden before changing the copy
 
 Inspect the actual surface, its controls and relevant states. Read the implementation to resolve uncertainties; separate observed problems from hypotheses. Attempt the user's task using only what a product user could perceive, without the development conversation.
