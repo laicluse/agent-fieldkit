@@ -120,31 +120,6 @@ dependencies, and self-heals through pid-liveness.
 
 ## Enforcement hooks
 
-### Optional session write scope
-
-Session write scope catches recognizable edits and explicit `dibs claim` calls aimed outside the Claude Code or Codex session's launch workspace. It checks paths before Dibs can claim a checkout, including checkouts excluded from locking. Reads still work across workspaces. A conversation keeps its recorded launch workspace while its session ID stays the same, even when a tool changes its own working directory. Linked worktrees, nested repositories, and vaults listed in the command mapping have their own scope.
-
-Set `${LAICLUSE_HOME:-$HOME/.laicluse}/dibs/session-scope/mode` to `observe` to surface would-block decisions or `enforce` to pause external writes. Use `off` or remove the file to disable the feature. Set `DIBS_SESSION_SCOPE=off` at process launch for a deliberately unattended workflow that already has a write-scope policy. The mode is independent of `DIBS_OCCUPANCY`. A session must run its SessionStart hook with scope enabled to establish a baseline. Start or resume it after enabling the feature.
-
-When a write pauses, the agent should explain the task and destination, then wait. Reply with the offered `allow-write <code>` as the first line to approve those specific targets in that conversation. To approve a file, dossier, or checkout up front, use one leading `allow-write /absolute/path` line per target, followed by the task. Approval lasts one hour or until the session ends or clears. A grant covers the approved path and its descendants within the same checkout. Session guidance asks agents to confirm an unrelated task or artifact switch even when the path is already allowed. Dibs exclusions still allow two approved sessions to work in different notes in the same vault.
-
-For a CLI that addresses a workspace by name, optionally add `commands.json` in the same local state directory. Each key is the executable's basename. Each entry declares mutating `actions`, a `roots` mapping from names to absolute paths, and an optional `targetOption` such as `--workspace` (without it, the workspace is the first argument after the action). For example:
-
-```json
-{
-  "notes": {
-    "actions": ["new", "sync"],
-    "targetOption": "--workspace",
-    "roots": {"reference": "/work/reference"},
-    "allWhenUnspecified": ["sync"]
-  }
-}
-```
-
-`allWhenUnspecified` lists actions that affect every registered root in that entry when the option is absent. Use `defaultRoot` when an omitted option selects one particular registered name. CLI rules affect session scope only. Shell scripts with opaque effects and connectors without a path mapping rely on the agent's scope check. This feature is a guardrail for accidental workspace changes. It assumes trusted agents running with the same local account.
-
-### Directory occupancy
-
 The lock only helps if it is acquired before mutation. dibs ships
 `hooks/occupancy.sh`, a vendor-neutral hook that enforces single occupancy for
 mutating file edits, not only the worktrees `bonsai` hands out. It is registered

@@ -9,25 +9,6 @@
             "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/install-runtime.sh\""
           }
         ]
-      },
-      {
-        "matcher": "startup|resume|clear|compact",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/occupancy.sh\""
-          }
-        ]
-      }
-    ],
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/occupancy.sh\""
-          }
-        ]
       }
     ],
     "SessionEnd": [

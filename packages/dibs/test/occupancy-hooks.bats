@@ -1443,3 +1443,43 @@ MSG"
   [ "$status" -eq 2 ]
   [[ "$output" == *"Invalid local laicluse.requireWorktree"* ]]
 }
+
+check_hook_bundle_with_spaced_path() {
+  local source="$1" host="$2" command installer pretool
+  local bundle="$BATS_TEST_TMPDIR/$host dibs"
+  local hooks="$bundle/hooks/hooks.json"
+  cp -R "$source" "$bundle"
+  if [ "$host" = codex ]; then
+    export PLUGIN_ROOT="$bundle"
+    unset CLAUDE_PLUGIN_ROOT
+  else
+    export CLAUDE_PLUGIN_ROOT="$bundle"
+    unset PLUGIN_ROOT
+    jq -e '.hooks.SessionEnd[].hooks[].command | contains("/occupancy.sh")' "$hooks"
+    jq -e '.hooks.PostToolUse[].hooks[].command | contains("/occupancy.sh")' "$hooks"
+  fi
+  while IFS= read -r command; do
+    /bin/sh -n -c "$command"
+  done < <(jq -er '.hooks[][].hooks[].command' "$hooks")
+
+  installer="$(jq -er '.hooks.SessionStart[].hooks[].command' "$hooks")"
+  printf '%s\n' '{}' > "$BATS_TEST_TMPDIR/start.json"
+  run /bin/sh -c "$installer" < "$BATS_TEST_TMPDIR/start.json"
+  [ "$status" -eq 0 ]
+  [ -x "$LAICLUSE_HOME/dibs/runtime/dibs" ]
+
+  pretool="$(jq -er '.hooks.PreToolUse[].hooks[].command' "$hooks")"
+  emit PreToolUse Edit > "$BATS_TEST_TMPDIR/edit.json"
+  export DIBS_HOLDER_PID="$$"
+  run /bin/sh -c "$pretool" < "$BATS_TEST_TMPDIR/edit.json"
+  [ "$status" -eq 0 ]
+  [ "$(dibs check "$DIR" --json | jq -r .holder.session)" = sess-1 ]
+}
+
+@test "Codex registers working occupancy hooks under a plugin path with spaces" {
+  check_hook_bundle_with_spaced_path "$REPO_ROOT/.agents/plugins/generated/dibs" codex
+}
+
+@test "Claude registers working occupancy hooks under a plugin path with spaces" {
+  check_hook_bundle_with_spaced_path "$REPO_ROOT/packages/dibs" claude
+}
