@@ -4,6 +4,12 @@ The post-update broadcast shows the topmost section once per machine whenever
 the installed `version` in `.claude-plugin/plugin.json` changes. Keep entries
 short; categories are Breaking, Added, Changed, Fixed.
 
+## [v2.0.89]
+
+### Fixed
+
+- Fixed a quoting error that prevented the Codex Dibs hooks from starting.
+
 ## [v2.0.88]
 
 ### Added

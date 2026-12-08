@@ -194,7 +194,7 @@
 		},
 		{
 			"name": "dibs",
-			"version": "2.0.88",
+			"version": "2.0.89",
 			"category": "workflow",
 			"summary": "Keeps one coding agent in charge of a working directory at a time with a cross-platform occupancy lock.",
 			"support": [
@@ -209,9 +209,9 @@
 			"commandCount": 7,
 			"hookFileCount": 4,
 			"latestChange": {
-				"version": "v2.0.88",
-				"type": "Added",
-				"summary": "Optional session write scope pauses recognized edits outside the launch workspace before acquiring a lock."
+				"version": "v2.0.89",
+				"type": "Fixed",
+				"summary": "Fixed a quoting error that prevented the Codex Dibs hooks from starting."
 			}
 		},
 		{
@@ -653,11 +653,11 @@
 		},
 		{
 			"plugin": "dibs",
-			"packageVersion": "2.0.88",
+			"packageVersion": "2.0.89",
 			"detailPath": "agent-fieldkit/dibs/",
-			"version": "v2.0.88",
-			"type": "Added",
-			"summary": "Optional session write scope pauses recognized edits outside the launch workspace before acquiring a lock.",
+			"version": "v2.0.89",
+			"type": "Fixed",
+			"summary": "Fixed a quoting error that prevented the Codex Dibs hooks from starting.",
 			"sourceUrl": "https://github.com/laicluse/agent-fieldkit/blob/main/packages/dibs/CHANGELOG.md"
 		},
 		{

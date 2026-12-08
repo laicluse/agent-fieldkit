@@ -226,3 +226,31 @@ event() {
   [ "$status" -eq 2 ]
   [[ "$output" == *"$APP"* ]]
 }
+
+@test "generated Codex hook commands run with a plugin path that contains spaces" {
+  ADAPTER="$(cd "$PACKAGE/../.." && pwd)/.agents/plugins/generated/dibs"
+  export PLUGIN_ROOT="$BATS_TEST_TMPDIR/generated dibs"
+  cp -R "$ADAPTER" "$PLUGIN_ROOT"
+  unset CLAUDE_PLUGIN_ROOT
+  SID="codex-generated"
+  hooks="$PLUGIN_ROOT/hooks/hooks.json"
+  while IFS= read -r command; do
+    /bin/sh -n -c "$command"
+  done < <(jq -er '.hooks[][].hooks[].command' "$hooks")
+  installer="$(jq -er '.hooks.SessionStart[].hooks[].command | select(contains("/install-runtime.sh"))' "$hooks")"
+  startup="$(jq -er '.hooks.SessionStart[].hooks[].command | select(contains("/occupancy.sh"))' "$hooks")"
+  denial="$(jq -er '.hooks.PreToolUse[].hooks[].command' "$hooks")"
+  jq -nc --arg sid "$SID" --arg cwd "$ROOT" \
+    '{hook_event_name:"SessionStart",session_id:$sid,cwd:$cwd,source:"startup"}' > "$BATS_TEST_TMPDIR/input.json"
+  run /bin/sh -c "$installer" < "$BATS_TEST_TMPDIR/input.json"
+  [ "$status" -eq 0 ]
+  [ -x "$LAICLUSE_HOME/dibs/runtime/dibs" ]
+  run /bin/sh -c "$startup" < "$BATS_TEST_TMPDIR/input.json"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Session write root"* ]]
+  jq -nc --arg sid "$SID" --arg cwd "$ROOT" --arg target "$VAULT/meeting.md" \
+    '{hook_event_name:"PreToolUse",session_id:$sid,cwd:$cwd,tool_name:"Edit",tool_input:{file_path:$target}}' > "$BATS_TEST_TMPDIR/input.json"
+  run /bin/sh -c "$denial" < "$BATS_TEST_TMPDIR/input.json"
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"session-scope"* ]]
+}
