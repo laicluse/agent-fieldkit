@@ -6,7 +6,26 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/install-runtime.sh"
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/install-runtime.sh\""
+          }
+        ]
+      },
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/occupancy.sh\""
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/occupancy.sh\""
           }
         ]
       }
@@ -16,7 +35,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/occupancy.sh"
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/occupancy.sh\""
           }
         ]
       }
@@ -27,7 +46,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/occupancy.sh"
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/occupancy.sh\""
           }
         ]
       }
@@ -38,7 +57,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/occupancy.sh"
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/occupancy.sh\""
           }
         ]
       }

@@ -6,7 +6,36 @@
 				"hooks": [
 					{
 						"type": "command",
-						"command": "hook_entry=\"${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/hooks/install-runtime.sh\"; if [ ! -x \"$hook_entry\" ]; then printf '%s\\n' '{\"systemMessage\":\"dibs SessionStart hook entry is unavailable.\"}'; exit 0; fi; \"$hook_entry\""
+						"command": "hook_entry=\"${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/hooks/install-runtime.sh\"\"; if [ ! -x \"$hook_entry\" ]; then printf '%s\\n' '{\"systemMessage\":\"dibs SessionStart hook entry is unavailable.\"}'; exit 0; fi; \"\"$hook_entry\""
+					}
+				]
+			},
+			{
+				"matcher": "startup|resume|clear|compact|fork",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "hook_entry=\"${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/hooks/occupancy.sh\"\"; if [ ! -x \"$hook_entry\" ]; then printf '%s\\n' '{\"systemMessage\":\"dibs SessionStart hook entry is unavailable.\"}'; exit 0; fi; \"\"$hook_entry\""
+					}
+				]
+			}
+		],
+		"UserPromptSubmit": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "hook_entry=\"${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/hooks/occupancy.sh\"\"; if [ ! -x \"$hook_entry\" ]; then printf '%s\\n' '{\"systemMessage\":\"dibs UserPromptSubmit hook entry is unavailable.\"}'; exit 0; fi; \"\"$hook_entry\""
+					}
+				]
+			}
+		],
+		"SessionEnd": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "hook_entry=\"${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/hooks/occupancy.sh\"\"; if [ ! -x \"$hook_entry\" ]; then printf '%s\\n' '{\"systemMessage\":\"dibs SessionEnd hook entry is unavailable.\"}'; exit 0; fi; \"\"$hook_entry\""
 					}
 				]
 			}
@@ -17,7 +46,7 @@
 				"hooks": [
 					{
 						"type": "command",
-						"command": "hook_entry=\"${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/hooks/occupancy.sh\"; if [ ! -x \"$hook_entry\" ]; then printf '%s\\n' 'dibs PreToolUse hook entry is unavailable.' >&2; exit 2; fi; \"$hook_entry\""
+						"command": "hook_entry=\"${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/hooks/occupancy.sh\"\"; if [ ! -x \"$hook_entry\" ]; then printf '%s\\n' 'dibs PreToolUse hook entry is unavailable.' >&2; exit 2; fi; \"\"$hook_entry\""
 					}
 				]
 			}
@@ -28,7 +57,7 @@
 				"hooks": [
 					{
 						"type": "command",
-						"command": "hook_entry=\"${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/hooks/occupancy.sh\"; if [ ! -x \"$hook_entry\" ]; then printf '%s\\n' '{\"systemMessage\":\"dibs PostToolUse hook entry is unavailable.\"}'; exit 0; fi; \"$hook_entry\""
+						"command": "hook_entry=\"${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/hooks/occupancy.sh\"\"; if [ ! -x \"$hook_entry\" ]; then printf '%s\\n' '{\"systemMessage\":\"dibs PostToolUse hook entry is unavailable.\"}'; exit 0; fi; \"\"$hook_entry\""
 					}
 				]
 			}

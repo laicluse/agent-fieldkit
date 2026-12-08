@@ -150,28 +150,23 @@ occ_bash_mutates() {
 	[ -n "$(occ_bash_write_targets "$command" "$cwd")" ]
 }
 
-occ_bash_dirs() {
-	local input="$1" command cwd path
-	command="$(occ_bash_command "$input")"
-	cwd="$(occ_tool_workdir "$input")"
-	[ -n "$cwd" ] || return 0
-	while IFS= read -r path; do
-		[ -n "$path" ] || continue
-		occ_target_dir_for_path "$input" "$path"
-	done < <(occ_bash_write_targets "$command" "$cwd")
+occ_write_paths() {
+  local input="$1" cwd
+  case "$(occ_tool "$input")" in
+    Bash)
+      cwd="$(occ_tool_workdir "$input")"
+      [ -n "$cwd" ] && occ_bash_write_targets "$(occ_bash_command "$input")" "$cwd"
+      ;;
+    *)
+      occ_json_tool_paths "$input"
+      [ "$(occ_tool "$input")" = "apply_patch" ] && occ_patch_paths "$input"
+      ;;
+  esac
 }
 
 occ_gate_dirs() {
   local input="$1" path
-  {
-    case "$(occ_tool "$input")" in
-      Bash) occ_bash_dirs "$input" ;;
-      *)
-        occ_json_tool_paths "$input"
-        [ "$(occ_tool "$input")" = "apply_patch" ] && occ_patch_paths "$input"
-        ;;
-    esac
-  } | while IFS= read -r path; do
+  occ_write_paths "$input" | while IFS= read -r path; do
     occ_target_dir_for_path "$input" "$path" || true
   done | awk 'NF && !seen[$0]++ { print }'
 }
@@ -502,15 +497,7 @@ occ_excluded_commit() {
       while IFS= read -r path; do
         [ -n "$path" ] || continue
         abs="$(occ_abs_path "$input" "$path")" && set -- "$@" "$abs"
-      done < <(
-        if [ "$(occ_tool "$input")" = "Bash" ]; then
-          cwd="$(occ_tool_workdir "$input")"
-          [ -n "$cwd" ] && occ_bash_write_targets "$(occ_bash_command "$input")" "$cwd"
-        else
-          occ_json_tool_paths "$input"
-          [ "$(occ_tool "$input")" = "apply_patch" ] && occ_patch_paths "$input"
-        fi
-      )
+      done < <(occ_write_paths "$input")
       if [ "$verb" = confirm ]; then node "$module" confirm "$key" "$tool_id" "$@" >/dev/null 2>&1
       elif [ "$#" -gt 0 ]; then node "$module" prepare "$key" "$tool_id" "$@" >/dev/null 2>&1; fi
       return 0
@@ -518,13 +505,52 @@ occ_excluded_commit() {
   esac
 }
 
+occ_session_scope() {
+  local input="$1" event mode cwd command target policy vendor=claude
+  [ "${DIBS_SESSION_SCOPE:-on}" = "off" ] && return 0
+  mode="${LAICLUSE_HOME:-$HOME/.laicluse}/dibs/session-scope/mode"
+  [ -r "$mode" ] || return 0
+  command -v node >/dev/null 2>&1 || return 0
+  [ -n "${PLUGIN_ROOT:-}" ] && vendor=codex
+  event="$(occ_event "$input")"
+  if [ "$event" != "PreToolUse" ]; then
+    node "$OCC_DIR/bin/session-scope.mjs" "$vendor" "$event" 3< <(printf '%s' "$input") </dev/null
+    return
+  fi
+  read -r policy < "$mode" || true
+  case "$policy" in observe|enforce) ;; *) return 0 ;; esac
+  {
+    if [ "$(occ_tool "$input")" = "Bash" ]; then
+      command="$(occ_bash_command "$input")"
+      cwd="$(occ_tool_workdir "$input")"
+      if [ -n "$cwd" ]; then
+        printf '%s' "$command" | node "$OCC_DIR/bin/bash-write-targets" "$cwd" --session-scope 2>/dev/null ||
+          printf '\n%s\n' 'session-scope: unresolved shell write targets'
+      fi
+    else
+      occ_write_paths "$input" | while IFS= read -r target; do
+        occ_abs_path "$input" "$target" || true
+      done
+    fi
+  } | node "$OCC_DIR/bin/session-scope.mjs" "$vendor" "$event" 3< <(printf '%s' "$input")
+}
+
 occ_dispatch() {
   local input="$1"
   case "$(occ_event "$input")" in
-    SessionEnd)   occ_release "$input" ;;
+    SessionStart|UserPromptSubmit) occ_session_scope "$input" ;;
+    SessionEnd)
+      occ_session_scope "$input"
+      if [ "${DIBS_OCCUPANCY:-on}" != "off" ] && [ -z "${PLUGIN_ROOT:-}" ]; then
+        occ_release "$input"
+      fi
+      ;;
     PreToolUse)
       case "$(occ_tool "$input")" in
         Bash|Edit|Write|MultiEdit|apply_patch)
+          occ_session_scope "$input"
+          [ "$?" -eq 2 ] && exit 2
+          [ "${DIBS_OCCUPANCY:-on}" = "off" ] && return 0
           if [ "$(occ_tool "$input")" = "Bash" ]; then
             local targets_cwd targets_command
             targets_cwd="$(occ_tool_workdir "$input")"
@@ -543,14 +569,15 @@ occ_dispatch() {
       ;;
     PostToolUse)
       case "$(occ_tool "$input")" in
-        Bash|Edit|Write|MultiEdit|apply_patch) occ_excluded_commit confirm "$input" ;;
+        Bash|Edit|Write|MultiEdit|apply_patch)
+          [ "${DIBS_OCCUPANCY:-on}" = "off" ] || occ_excluded_commit confirm "$input"
+          ;;
       esac
       ;;
   esac
 }
 
 if [ "${BASH_SOURCE[0]}" = "${0}" ]; then
-  [ "${DIBS_OCCUPANCY:-on}" = "off" ] && exit 0
   OCC_PPID="$PPID"
   occ_dispatch "$(cat)"
   exit 0

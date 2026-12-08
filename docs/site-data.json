@@ -194,7 +194,7 @@
 		},
 		{
 			"name": "dibs",
-			"version": "2.0.87",
+			"version": "2.0.88",
 			"category": "workflow",
 			"summary": "Keeps one coding agent in charge of a working directory at a time with a cross-platform occupancy lock.",
 			"support": [
@@ -206,12 +206,12 @@
 			"sourcePath": "packages/dibs",
 			"sourceUrl": "https://github.com/laicluse/agent-fieldkit/tree/main/packages/dibs",
 			"skillCount": 2,
-			"commandCount": 6,
+			"commandCount": 7,
 			"hookFileCount": 4,
 			"latestChange": {
-				"version": "v2.0.81",
-				"type": "Fixed",
-				"summary": "Linux agents launched through Node keep their checkout locks when the short-lived calling shell exits."
+				"version": "v2.0.88",
+				"type": "Added",
+				"summary": "Optional session write scope pauses recognized edits outside the launch workspace before acquiring a lock."
 			}
 		},
 		{
@@ -653,11 +653,11 @@
 		},
 		{
 			"plugin": "dibs",
-			"packageVersion": "2.0.87",
+			"packageVersion": "2.0.88",
 			"detailPath": "agent-fieldkit/dibs/",
-			"version": "v2.0.81",
-			"type": "Fixed",
-			"summary": "Linux agents launched through Node keep their checkout locks when the short-lived calling shell exits.",
+			"version": "v2.0.88",
+			"type": "Added",
+			"summary": "Optional session write scope pauses recognized edits outside the launch workspace before acquiring a lock.",
 			"sourceUrl": "https://github.com/laicluse/agent-fieldkit/blob/main/packages/dibs/CHANGELOG.md"
 		},
 		{

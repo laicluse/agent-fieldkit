@@ -11,8 +11,21 @@ const cwd = path.resolve(process.argv[2] || process.cwd());
 const requireExplicit = process.argv.includes("--require-explicit");
 const excludeGitCommits = process.argv.includes("--exclude-git-commits");
 const excludeAborts = process.argv.includes("--exclude-aborts");
+const includeScopeEffects = process.argv.includes("--session-scope");
+const scopeCommands = includeScopeEffects ? loadScopeCommands() : {};
 let implicitTargetSeen = false;
 const environment = { ...process.env, PWD: cwd };
+
+function loadScopeCommands() {
+	const root = process.env.LAICLUSE_HOME || path.join(os.homedir(), ".laicluse");
+	try {
+		const configuration = JSON.parse(fs.readFileSync(path.join(root, "dibs", "session-scope", "commands.json"), "utf8"));
+		return configuration && typeof configuration === "object" ? configuration : {};
+	} catch (error) {
+		if (error.code !== "ENOENT") throw error;
+		return {};
+	}
+}
 
 function heredocOpeners(line) {
 	const openers = [];
@@ -669,6 +682,29 @@ function packageManagerTargets(commandName, argumentsList, base) {
 	return actions.has(action) ? [packageCwd] : [];
 }
 
+function configuredScopeTargets(command, argumentsList) {
+	const configuration = scopeCommands[command];
+	const action = argumentsList[0]?.text;
+	if (!Array.isArray(configuration?.actions)) throw new Error(`Invalid actions for session scope command ${command}`);
+	if (!configuration.actions.includes(action)) return [];
+	const args = argumentsList.slice(1).map(({ text }) => text);
+	if (args.includes("--help") || args.includes("-h")) return [];
+	const option = configuration.targetOption;
+	let name = args[0];
+	if (option) {
+		const position = args.findIndex((argument) => argument === option || argument.startsWith(option + "="));
+		name = position < 0 ? null : args[position].slice(option.length + 1) || args[position + 1];
+	}
+	const roots = configuration.roots || {};
+	if (!Object.values(roots).every((root) => typeof root === "string" && path.isAbsolute(root))) {
+		throw new Error(`Invalid roots for session scope command ${command}`);
+	}
+	if (name && Object.hasOwn(roots, name)) return [roots[name]];
+	if (!name && configuration.allWhenUnspecified?.includes(action)) return Object.values(roots);
+	if (!name && Object.hasOwn(roots, configuration.defaultRoot)) return [roots[configuration.defaultRoot]];
+	throw new Error(`Unregistered target for session scope command ${command}`);
+}
+
 function commandTargets(words, base, hasExplicitDirectoryContext) {
 	if (words.length === 0) return [];
 	let commandIndex = 0;
@@ -678,11 +714,22 @@ function commandTargets(words, base, hasExplicitDirectoryContext) {
 		commandIndex += 1;
 		while (words[commandIndex] && (words[commandIndex].text.startsWith("-") || /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[commandIndex].text))) commandIndex += 1;
 	}
-	const commandName = path.basename(words[commandIndex]?.text || "");
+	let commandName = path.basename(words[commandIndex]?.text || "");
+	if (includeScopeEffects && commandName === "node" && /^dibs(?:\.m?js)?$/.test(path.basename(words[commandIndex + 1]?.text || ""))) {
+		commandIndex += 1;
+		commandName = "dibs";
+	}
 	const argumentsList = words.slice(commandIndex + 1);
+	if (includeScopeEffects && commandName === "dibs" && argumentsList[0]?.text === "claim") {
+		const valueOptions = new Set(["--pid", "--agent", "--session", "--owner", "--description", "--nonce", "--max-age-hours"]);
+		const [directory] = parseOperands(argumentsList.slice(1), valueOptions);
+		const target = directory && targetPath(directory, base);
+		return [target || base];
+	}
 	if (commandName === "git") return gitTargets(words.slice(commandIndex), base, hasExplicitDirectoryContext);
 	if (["rm", "rmdir", "unlink", "mkdir", "touch", "truncate", "tee", "cp", "mv", "ln", "install"].includes(commandName)) return fileCommandTargets(commandName, argumentsList, base);
 	if (["npm", "pnpm", "yarn", "bun", "bundle"].includes(commandName)) return packageManagerTargets(commandName, argumentsList, base);
+	if (includeScopeEffects && Object.hasOwn(scopeCommands, commandName)) return configuredScopeTargets(commandName, argumentsList);
 	return [];
 }
 
