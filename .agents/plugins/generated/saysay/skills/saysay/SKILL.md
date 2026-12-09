@@ -1,7 +1,7 @@
 ---
 name: saysay
 description: >-
-  Speech mode: speak every response aloud via macOS say. /saysay off to exit.
+  Speech mode: speak every response aloud via macOS say. /saysay stop to interrupt and exit silently.
 allowed-tools:
   - Bash(saysay *)
   - Bash(*| saysay*)
@@ -9,6 +9,8 @@ allowed-tools:
   - Bash(say-phonetic remove *)
   - Bash(say-phonetic list*)
 ---
+
+For `/saysay stop` or `/saysay off`, go straight to **Activation and stop** below.
 
 <post-update-broadcast>
 BEFORE doing the actual work below, run this one-time check only when
@@ -37,14 +39,14 @@ re-shows the section on demand without touching the sentinel.
 
 Speech output as a replacement for the screen. When say mode is active, speak your response aloud via the macOS `say` command after every response. Text still appears on screen, but the user is not watching. Speech IS the output.
 
-## Activation
+## Activation and stop
 
 | Command | Effect |
 |---------|--------|
-| `/saysay` | Activate say mode |
-| `/saysay off` | Deactivate say mode |
+| `/saysay` | Activate say mode and speak a confirmation |
+| `/saysay stop` or `/saysay off` | Interrupt playback, clear queued speech, and exit say mode |
 
-On activation: confirm with speech that the mode is active. On deactivation: confirm with speech that you are stopping.
+On either stop command, run `saysay --stop` immediately as a separate tool call, even if this session has no speech queued. If `saysay` is missing from `PATH`, use the absolute path to `../../bin/saysay` relative to this skill's directory. The command stops active and queued Saysay runs for the local user across sessions. Disable speech mode for this conversation and respond only in text if a reply is needed. Skip the update check for this turn.
 
 ## Voice
 
@@ -70,7 +72,7 @@ This also works mid-session during `/saysay`. Add the word and use it immediatel
 
 ## The say command
 
-**Always use `saysay` instead of `say`.** `saysay` handles the full chain: phonetic preprocessing, serialization (multiple sessions speak in sequence, not simultaneously), and a short separator sound (Pop) at the start of each message.
+**Always use `saysay` instead of `say`.** `saysay` handles the full chain: phonetic preprocessing, serialization (multiple sessions speak in sequence, not simultaneously), and a short separator sound (Pop) after each message.
 
 ```bash
 echo "The text to be spoken." | saysay --context "label"
@@ -181,4 +183,4 @@ When say mode is active and another skill produces output (recap, changelog, ana
 
 ## Persistent mode
 
-Say mode stays active until the user says `/saysay off`. Every response ends with a `saysay` call. This applies to short answers, error messages, and intermediate steps as well. If you have nothing substantial to report, you do not need to speak (e.g. a pure tool call without a conclusion).
+Say mode stays active until the user says `/saysay stop` or `/saysay off`. While speech mode is active, every response ends with a `saysay` call. This applies to short answers, error messages, and intermediate steps as well. If you have nothing substantial to report, you do not need to speak (e.g. a pure tool call without a conclusion).

@@ -4,98 +4,131 @@ set -euo pipefail
 DATA_DIR="${LAICLUSE_HOME:-$HOME/.laicluse}/saysay"
 DICTIONARY="$DATA_DIR/phonetics.json"
 LEGACY_DICTIONARY="${XDG_DATA_HOME:-$HOME/.local/share}/saysay/phonetics.json"
-LOCKFILE="/tmp/saysay.lock"
-DUCK_DIR="/tmp/saysay-duck"
-DUCK_LOCK="/tmp/saysay-duck.lock"
 CHIME="/System/Library/Sounds/Pop.aiff"
 DEFAULT_RATE=240
 
-# Migrate a pre-laicluse phonetics dictionary into the new root once.
-if [ ! -f "$DICTIONARY" ] && [ -f "$LEGACY_DICTIONARY" ]; then
-  mkdir -p "$DATA_DIR"
-  mv "$LEGACY_DICTIONARY" "$DICTIONARY"
-fi
-
-rate="$DEFAULT_RATE"
-no_context="${SAYSAY_NO_CONTEXT:-}"
-explicit_context=""
-
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    -r)
-      rate="${2:?Error: -r requires a numeric value}"
-      shift 2
-      ;;
-    --context)
-      explicit_context="${2:?Error: --context requires a value}"
-      shift 2
-      ;;
-    --no-context)
-      no_context=1
-      shift
-      ;;
-    *)
-      break
-      ;;
-  esac
-done
-
-dict_args=""
-if [ -f "$DICTIONARY" ]; then
-  dict_args="$DICTIONARY"
-fi
-
-input=$(cat)
-
-# Detect project context: --context flag > git fallback > directory name
-context=""
-if [ -n "$explicit_context" ]; then
-  context="$explicit_context"
-elif [ -z "$no_context" ]; then
-  remote=$(git remote get-url origin 2>/dev/null || true)
-  if [ -n "$remote" ]; then
-    clean=$(echo "$remote" | sed -E 's/\.git$//' | sed -E 's#.*[:/]([^/]+)/([^/]+)$#\1/\2#')
-    org=$(echo "$clean" | cut -d/ -f1)
-    repo=$(echo "$clean" | cut -d/ -f2)
-    branch=$(git branch --show-current 2>/dev/null || true)
-    default_branch=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null | sed 's#^origin/##' || true)
-    if [ -z "$default_branch" ]; then
-      default_branch=$(git symbolic-ref --quiet --short HEAD 2>/dev/null || true)
-    fi
-
-    if [ -n "$branch" ] && [ "$branch" != "$default_branch" ]; then
-      label=$(echo "$branch" | sed -E 's/[-_]take[0-9]+([-_]take[0-9]+)*$//' | tr -- '-_' '  ')
-    else
-      label="$repo"
-    fi
-
-    if [ "$repo" = "$org" ] && [ "$label" = "$repo" ]; then
-      context="$org"
-    else
-      context="$org $label"
-    fi
-  else
-    toplevel=$(git rev-parse --show-toplevel 2>/dev/null || true)
-    if [ -n "$toplevel" ]; then
-      context=$(basename "$toplevel")
-    else
-      context=$(basename "$(pwd)")
-    fi
+if [[ "${1:-}" == --stop ]]; then
+  action=stop
+  input=""
+  context=""
+  rate=""
+  dict_args=""
+else
+  action=speak
+  # Capture the current stop marker before reading speech input.
+  exec 3</dev/null
+  if [ -e "$DATA_DIR/stop" ]; then
+    exec 3<"$DATA_DIR/stop"
   fi
-  # Fallback: truncate to max 2 words
-  context=$(echo "$context" | awk '{print $1, $2}' | sed 's/ *$//')
+
+  # Migrate a pre-laicluse phonetics dictionary into the new root once.
+  if [ ! -f "$DICTIONARY" ] && [ -f "$LEGACY_DICTIONARY" ]; then
+    mkdir -p "$DATA_DIR"
+    mv "$LEGACY_DICTIONARY" "$DICTIONARY"
+  fi
+
+  rate="$DEFAULT_RATE"
+  no_context="${SAYSAY_NO_CONTEXT:-}"
+  explicit_context=""
+
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      -r)
+        rate="${2:?Error: -r requires a numeric value}"
+        shift 2
+        ;;
+      --context)
+        explicit_context="${2:?Error: --context requires a value}"
+        shift 2
+        ;;
+      --no-context)
+        no_context=1
+        shift
+        ;;
+      *)
+        break
+        ;;
+    esac
+  done
+
+  dict_args=""
+  if [ -f "$DICTIONARY" ]; then
+    dict_args="$DICTIONARY"
+  fi
+
+  input=$(cat)
+
+  # Detect project context: --context flag > git fallback > directory name
+  context=""
+  if [ -n "$explicit_context" ]; then
+    context="$explicit_context"
+  elif [ -z "$no_context" ]; then
+    remote=$(git remote get-url origin 2>/dev/null || true)
+    if [ -n "$remote" ]; then
+      clean=$(echo "$remote" | sed -E 's/\.git$//' | sed -E 's#.*[:/]([^/]+)/([^/]+)$#\1/\2#')
+      org=$(echo "$clean" | cut -d/ -f1)
+      repo=$(echo "$clean" | cut -d/ -f2)
+      branch=$(git branch --show-current 2>/dev/null || true)
+      default_branch=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null | sed 's#^origin/##' || true)
+      if [ -z "$default_branch" ]; then
+        default_branch=$(git symbolic-ref --quiet --short HEAD 2>/dev/null || true)
+      fi
+
+      if [ -n "$branch" ] && [ "$branch" != "$default_branch" ]; then
+        label=$(echo "$branch" | sed -E 's/[-_]take[0-9]+([-_]take[0-9]+)*$//' | tr -- '-_' '  ')
+      else
+        label="$repo"
+      fi
+
+      if [ "$repo" = "$org" ] && [ "$label" = "$repo" ]; then
+        context="$org"
+      else
+        context="$org $label"
+      fi
+    else
+      toplevel=$(git rev-parse --show-toplevel 2>/dev/null || true)
+      if [ -n "$toplevel" ]; then
+        context=$(basename "$toplevel")
+      else
+        context=$(basename "$(pwd)")
+      fi
+    fi
+    # Fallback: truncate to max 2 words
+    context=$(echo "$context" | awk '{print $1, $2}' | sed 's/ *$//')
+  fi
 fi
 
 SAYSAY_TEXT="$input" SAYSAY_CONTEXT="$context" \
-perl -CSD - "$rate" "$LOCKFILE" "$DUCK_DIR" "$DUCK_LOCK" "$dict_args" "$CHIME" <<'PERL'
+exec perl -CSD - "$action" "$rate" "$DATA_DIR" "$dict_args" "$CHIME" <<'PERL'
 use strict;
 use warnings;
 use Fcntl qw(:flock);
 use Encode qw(decode);
-use POSIX qw(setsid);
+use POSIX qw(setsid WNOHANG);
 use File::Path qw(make_path);
+use File::Temp qw(tempfile tempdir);
+use Time::HiRes qw(sleep);
 
-my ($rate, $lockfile, $duck_dir, $duck_lock, $dict_path, $chime) = @ARGV;
+my ($action, $rate, $data_dir, $dict_path, $chime) = @ARGV;
+my $stop_file = "$data_dir/stop";
+make_path($data_dir, { mode => 0700 });
+
+if ($action eq 'stop') {
+    my ($marker, $path) = tempfile(DIR => $data_dir, UNLINK => 1);
+    close($marker) or die "Cannot close stop marker: $!";
+    rename($path, $stop_file) or die "Cannot publish stop marker: $!";
+    exit 0;
+}
+
+# Keep the marker inherited from the shell open to prevent inode reuse.
+open(my $initial_marker, "<&=3") or die "Cannot open initial stop marker: $!";
+my @initial = stat($initial_marker);
+
+sub stopped {
+    my @current = stat($stop_file);
+    return 0 unless @current;
+    return $current[0] != $initial[0] || $current[1] != $initial[1];
+}
 
 my $has_duck = !system("shortcuts list 2>/dev/null | grep -q 'Saysay Duck'");
 
@@ -138,92 +171,116 @@ my $trimmed = $text;
 $trimmed =~ s/^\s+|\s+$//g;
 exit 0 unless length($trimmed);
 
-# --- Duck helpers: PID-based retain count ---
-# Only the first active speaker ducks, only the last unducks.
-# Dead PIDs are cleaned up on each call, so crashes self-heal.
+my $duck_dir = "$data_dir/duck";
+my $duck_owner;
 
-sub cleanup_and_count {
-    make_path($duck_dir) unless -d $duck_dir;
-    opendir(my $dh, $duck_dir) or return 0;
-    my @files = grep { /^\d+$/ } readdir($dh);
-    closedir($dh);
-
-    my $active = 0;
-    for my $f (@files) {
-        if (kill(0, int($f))) {
-            $active++;
-        } else {
-            unlink("$duck_dir/$f");
-        }
-    }
-    return $active;
+sub lock_duck_state {
+    make_path($duck_dir);
+    open(my $lock, ">>", "$duck_dir/lock") or die "Cannot open duck lock: $!";
+    flock($lock, LOCK_EX) or die "Cannot acquire duck lock: $!";
+    return $lock;
 }
 
 sub duck_register {
-    open(my $lk, ">", $duck_lock) or return 0;
-    flock($lk, LOCK_EX);
-
-    my $active = cleanup_and_count();
-
-    open(my $pf, ">", "$duck_dir/$$") or do { close($lk); return 0 };
-    close($pf);
-
-    close($lk);
-    return $active == 0;
+    my $lock = lock_duck_state();
+    open(my $entry, ">", "$duck_dir/$$") or die "Cannot register for ducking: $!";
+    $duck_owner = $$;
 }
 
 sub duck_start {
-    system("shortcuts", "run", "Saysay Duck");
+    my $lock = lock_duck_state();
+    return if -e "$duck_dir/active";
+    if (system("shortcuts", "run", "Saysay Duck") == 0) {
+        open(my $active, ">", "$duck_dir/active") or die "Cannot record ducking: $!";
+    }
 }
 
 sub unduck_release {
-    open(my $lk, ">", $duck_lock) or return;
-    flock($lk, LOCK_EX);
+    return unless defined($duck_owner) && $duck_owner == $$;
+    undef $duck_owner;
 
+    my $lock = lock_duck_state();
     unlink("$duck_dir/$$");
-    my $active = cleanup_and_count();
-
-    if ($active == 0) {
-        system("shortcuts", "run", "Saysay Unduck");
+    opendir(my $dir, $duck_dir) or die "Cannot read duck state: $!";
+    my $active_speakers = 0;
+    for my $pid (grep { /^\d+$/ } readdir($dir)) {
+        if (kill(0, $pid)) {
+            $active_speakers++;
+        } else {
+            unlink("$duck_dir/$pid");
+        }
     }
-
-    close($lk);
+    if (!$active_speakers && -e "$duck_dir/active" &&
+        system("shortcuts", "run", "Saysay Unduck") == 0) {
+        unlink("$duck_dir/active");
+    }
 }
 
-# --- Fork speaker: survives parent death ---
+END {
+    local $?;
+    unduck_release();
+}
 
+# Poll the stop marker while a child is alive. An unreaped child PID
+# belongs to this worker, so stopping never targets unrelated processes.
+sub run_audio {
+    my ($input, @command) = @_;
+    return 0 if stopped();
+
+    my $pid = fork();
+    die "Cannot fork audio command: $!" unless defined $pid;
+    if ($pid == 0) {
+        exit 0 if stopped();
+        if (defined $input) {
+            open(STDIN, "<&", $input) or die "Cannot open audio command input: $!";
+        }
+        exec @command or die "Cannot run $command[0]: $!";
+    }
+
+    while (waitpid($pid, WNOHANG) == 0) {
+        if (stopped()) {
+            kill('KILL', $pid);
+            waitpid($pid, 0);
+            return 0;
+        }
+        sleep(0.025);
+    }
+
+    return $? == 0;
+}
+
+# Keep playback independent of the calling agent's turn.
 my $pid = fork();
-die "Cannot fork: $!" unless defined $pid;
+die "Cannot fork speaker: $!" unless defined $pid;
 
 if ($pid == 0) {
     setsid();
+    exit 0 if stopped();
+    duck_register() if $has_duck;
 
-    my $should_duck = 0;
-    $should_duck = duck_register() if $has_duck;
+    open(my $lock, ">>", "$data_dir/playback.lock") or die "Cannot open playback lock: $!";
+    flock($lock, LOCK_EX) or die "Cannot acquire playback lock: $!";
+    exit 0 if stopped();
 
-    open(my $lock, ">", $lockfile) or exit 1;
-    flock($lock, LOCK_EX);
+    my $workdir = tempdir(CLEANUP => 1);
+    my $audiofile = "$workdir/speech.aiff";
+    my ($input, $input_path) = tempfile(DIR => $workdir);
+    unlink($input_path) or die "Cannot unlink speech input: $!";
+    binmode($input, ":raw:encoding(UTF-8)");
+    print {$input} $text or die "Cannot write speech input: $!";
+    seek($input, 0, 0) or die "Cannot rewind speech input: $!";
 
-    my $audiofile = "/tmp/saysay-$$.aiff";
-    open(my $render, "|-", "say", "-r", $rate, "-o", $audiofile) or exit 1;
-    print $render $text;
-    close($render);
+    exit 0 unless run_audio($input, "say", "-r", $rate, "-o", $audiofile);
+    exit 0 if stopped();
 
-    duck_start() if $should_duck;
-
-    system("afplay", $audiofile);
-    unlink($audiofile);
-
+    duck_start() if $has_duck;
+    run_audio(undef, "afplay", $audiofile);
     unduck_release() if $has_duck;
 
-    if ($chime && -f $chime) {
-        system("afplay", "-v", "0.5", $chime);
-    }
-
-    close($lock);
-
+    run_audio(undef, "afplay", "-v", "0.5", $chime) if -f $chime;
     exit 0;
 }
 
 waitpid($pid, 0);
+exit($? >> 8);
 PERL

@@ -27,9 +27,9 @@ In a Claude Code session, version 2.1.275 or later, one line installs it straigh
 
 Enter speech mode. Subsequent responses are spoken aloud after rendering.
 
-### `/saysay off`
+### `/saysay stop` or `/saysay off`
 
-Exit speech mode.
+Exit speech mode silently. Both commands cut off current Saysay audio and clear queued speech for your local user, including speech queued by another session. Start speech mode again with `/saysay`. To interrupt playback directly from the shell, run `saysay --stop`.
 
 ## Requirements
 

@@ -589,7 +589,7 @@
 		},
 		{
 			"name": "saysay",
-			"version": "2.0.11",
+			"version": "2.0.12",
 			"category": "feedback",
 			"summary": "Speaks every response aloud on macOS, summarizing screen content into spoken language with a per-user phonetic dictionary and serialized, ducked playback across sessions.",
 			"support": [
@@ -604,9 +604,9 @@
 			"commandCount": 3,
 			"hookFileCount": 0,
 			"latestChange": {
-				"version": "v2.0.8",
-				"type": "Fixed",
-				"summary": "Codex speech now survives the tool call."
+				"version": "v2.0.12",
+				"type": "Added",
+				"summary": "Stop speech immediately."
 			}
 		},
 		{
@@ -769,6 +769,15 @@
 			"sourceUrl": "https://github.com/laicluse/agent-fieldkit/blob/main/packages/gurus/CHANGELOG.md"
 		},
 		{
+			"plugin": "saysay",
+			"packageVersion": "2.0.12",
+			"detailPath": "agent-fieldkit/saysay/",
+			"version": "v2.0.12",
+			"type": "Added",
+			"summary": "Stop speech immediately.",
+			"sourceUrl": "https://github.com/laicluse/agent-fieldkit/blob/main/packages/saysay/CHANGELOG.md"
+		},
+		{
 			"plugin": "self-improvement",
 			"packageVersion": "2.0.12",
 			"detailPath": "agent-fieldkit/self-improvement/",
@@ -776,15 +785,6 @@
 			"type": "Changed",
 			"summary": "Corrections stay concise.",
 			"sourceUrl": "https://github.com/laicluse/agent-fieldkit/blob/main/packages/self-improvement/CHANGELOG.md"
-		},
-		{
-			"plugin": "saysay",
-			"packageVersion": "2.0.11",
-			"detailPath": "agent-fieldkit/saysay/",
-			"version": "v2.0.8",
-			"type": "Fixed",
-			"summary": "Codex speech now survives the tool call.",
-			"sourceUrl": "https://github.com/laicluse/agent-fieldkit/blob/main/packages/saysay/CHANGELOG.md"
 		},
 		{
 			"plugin": "drydry",

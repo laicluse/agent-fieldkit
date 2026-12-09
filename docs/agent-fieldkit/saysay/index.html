@@ -53,7 +53,7 @@
 						<p class="lede">Speaks every response aloud on macOS, summarizing screen content into spoken language with a per-user phonetic dictionary and serialized, ducked playback across sessions.</p>
 						<div class="plugin-meta detail-meta" aria-label="Package metadata">
 							<span class="support-pill both">Claude + Codex</span>
-							<span class="meta-fact">2.0.11</span>
+							<span class="meta-fact">2.0.12</span>
 							<span class="meta-fact">1 skill</span>
 						</div>
 					</div>
@@ -82,12 +82,10 @@
 <p>Speech mode via the macOS <code>say</code> command. Once enabled, the agent speaks every response aloud, translating screen content into spoken language instead of reading it out verbatim.</p>
 <p>Use it for hands-busy or eyes-away sessions where the agent should keep the operator informed audibly while still writing the normal text answer. It is a local macOS feature; no speech output leaves the machine.</p>
 <h2 id="commands">Commands</h2>
-<div class="readme-scan">
 <h3 id="saysay"><code>/saysay</code></h3>
 <p>Enter speech mode. Subsequent responses are spoken aloud after rendering.</p>
-<h3 id="saysay-off"><code>/saysay off</code></h3>
-<p>Exit speech mode.</p>
-</div>
+<h3 id="saysay-stop-or-saysay-off"><code>/saysay stop</code> or <code>/saysay off</code></h3>
+<p>Exit speech mode silently. Both commands cut off current Saysay audio and clear queued speech for your local user, including speech queued by another session. Start speech mode again with <code>/saysay</code>. To interrupt playback directly from the shell, run <code>saysay --stop</code>.</p>
 <h2 id="requirements">Requirements</h2>
 <p>macOS, for the <code>say</code> binary. Node.js on <code>$PATH</code> for the post-update broadcast check (<code>bin/check-broadcast</code>). The <code>saysay</code> and <code>say-phonetic</code> commands ship in the plugin's <code>bin/</code> directory, which Claude Code and Codex add to <code>$PATH</code> automatically, so there is no manual install step.</p>
 <p>Optional: a &quot;Saysay Duck&quot; / &quot;Saysay Unduck&quot; pair of macOS Shortcuts lets saysay lower other audio while it speaks. When the shortcuts are absent, saysay simply skips ducking.</p>

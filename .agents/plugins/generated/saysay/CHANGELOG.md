@@ -18,6 +18,12 @@ Categories:
 Patch-level fixes that change nothing the user can observe are intentionally
 omitted; the broadcast budget is for things the user benefits from knowing.
 
+## [v2.0.12]
+
+### Added
+
+- **Stop speech immediately.** `/saysay stop` and `/saysay off` interrupt Saysay playback, clear queued speech, and exit speech mode without a spoken confirmation.
+
 ## [v2.0.8]
 
 ### Fixed
