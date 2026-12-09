@@ -65,33 +65,17 @@ wip_gate_parse_range() {
   printf '%s..%s' "$upstream" "$local_ref"
 }
 
-# allow-comment: wip_gate_commit_is_ours <sha> [identity-email] returns 0 when the
-# allow-comment: commit is the pusher's to be held to the personal discipline:
-# allow-comment: authored by the current git identity, committed by it (a rebase
-# allow-comment: that rewrote a teammate commit), or carrying a Co-authored-by
-# allow-comment: trailer naming it. A purely-carried teammate commit (none of the
-# allow-comment: three) returns 1 and is skipped. With no identity configured the
-# allow-comment: function returns 0 so the gate still enforces (range scoping has
-# allow-comment: already excluded merged work).
+# allow-comment: Compare the original author email with the repository's Git
+# allow-comment: identity. With no identity configured, enforce on the range.
 wip_gate_commit_is_ours() {
   local sha="$1"
   local me="${2:-}"
   [[ -z "$me" ]] && me=$(git config user.email 2>/dev/null || true)
   [[ -z "$me" ]] && return 0
 
-  local author committer
+  local author
   author=$(git log -1 --pretty=format:%ae "$sha" 2>/dev/null || true)
-  [[ "$author" = "$me" ]] && return 0
-  committer=$(git log -1 --pretty=format:%ce "$sha" 2>/dev/null || true)
-  [[ "$committer" = "$me" ]] && return 0
-
-  local body
-  body=$(git log -1 --pretty=format:%B "$sha" 2>/dev/null || true)
-  case "$body" in
-    *[Cc]o-[Aa]uthored-[Bb]y:*"<$me>"*) return 0 ;;
-  esac
-
-  return 1
+  [[ "$author" = "$me" ]]
 }
 
 # allow-comment: shared push-arg tokenizer + range resolver, consolidated

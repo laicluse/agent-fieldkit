@@ -97,10 +97,6 @@ guard_commit_body_posttool() {
   local violations=() captures=() sha subject line short_sha capture
   while IFS= read -r sha; do
     [[ -z "$sha" ]] && continue
-    # allow-comment: a rebase onto an advanced default branch sweeps teammate
-    # allow-comment: commits into snapshot..HEAD; the ours filter keeps the net on
-    # allow-comment: the commits this session actually wrote, matching push-body-
-    # allow-comment: gate. In a remote-less personal repo every commit is ours.
     wip_gate_commit_is_ours "$sha" "$me" || continue
     if line=$(vb_validate_commit "$sha"); then
       # allow-comment: the validator judges the first Visual trailer and splits

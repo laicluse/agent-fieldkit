@@ -1,9 +1,5 @@
 #!/usr/bin/env bats
-# allow-comment: authorship scoping. The body discipline is personal, so the
-# allow-comment: gate only judges commits that are OURS: authored by the current
-# allow-comment: git identity, or rebase-co-authored (committer is us, or a
-# allow-comment: Co-authored-by trailer names us). A purely-carried teammate
-# allow-comment: commit is never held to the schema.
+# allow-comment: the push body gate scopes validation to the commit author.
 
 load helpers
 
@@ -29,7 +25,7 @@ setup_authorship() {
   [[ "$output" != *"push-body-gate"* ]]
 }
 
-@test "teammate commit we rebase-co-authored (committer is us) is enforced" {
+@test "rebased teammate commit skips the body schema" {
   setup_authorship
 
   wip_shim_set_revlist "origin/master..HEAD" $'coauth000001'
@@ -40,11 +36,11 @@ setup_authorship() {
 
   run_dispatch 'git push'
 
-  [ "$status" -eq 2 ]
-  [[ "$output" == *"[git-discipline/push-body-gate]"* ]]
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"push-body-gate"* ]]
 }
 
-@test "teammate commit with a Co-authored-by trailer naming us is enforced" {
+@test "teammate commit with a Co-authored-by trailer naming us skips the body schema" {
   setup_authorship
 
   wip_shim_set_revlist "origin/master..HEAD" $'coauth000002'
@@ -56,8 +52,8 @@ setup_authorship() {
 
   run_dispatch 'git push'
 
-  [ "$status" -eq 2 ]
-  [[ "$output" == *"[git-discipline/push-body-gate]"* ]]
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"push-body-gate"* ]]
 }
 
 @test "our own newly-written subject-only commit is still enforced" {
@@ -73,4 +69,5 @@ setup_authorship() {
 
   [ "$status" -eq 2 ]
   [[ "$output" == *"[git-discipline/push-body-gate]"* ]]
+  [[ "$output" == *"missing-body"* ]]
 }

@@ -1,5 +1,5 @@
 #!/bin/bash
-# allow-comment: PreToolUse:Bash safety net that validates every commit body in the push range against validate_body (via the shared vb_validate_commit) and denies the push when one or more commits fall short. Layered with two earlier nets that share the same validator: PreToolUse commit-body blocks a malformed direct `git commit` before it lands, and PostToolUse commit-body catches a malformed body that any commit-graph writer (rebase, cherry-pick, -F, editor, amend) wrote without a direct `git commit` string. push-body-gate stays as the last gate before commits leave the machine, for the case where an earlier net was bypassed or never saw the commit.
+# allow-comment: PreToolUse:Bash safety net that validates authored commits in the push range via the shared vb_validate_commit. It catches body schema violations that earlier commit and rewrite hooks missed.
 
 guard_push_body_gate() {
   local input="$1"
@@ -33,9 +33,6 @@ guard_push_body_gate() {
   while IFS= read -r sha; do
     [[ -z "$sha" ]] && continue
 
-    # allow-comment: personal discipline only judges commits that are ours
-    # allow-comment: (authored or rebase-co-authored); purely-carried teammate
-    # allow-comment: commits swept in by a rebase are never demanded a body.
     wip_gate_commit_is_ours "$sha" "$me" || continue
 
     # allow-comment: vb_validate_commit is the shared per-commit body check
